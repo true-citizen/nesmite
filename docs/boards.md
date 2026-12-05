@@ -21,6 +21,7 @@ see [device.md](device.md).
 | Adafruit Metro RP2040 | RP2040, 16 MiB | SD slot | Untested |
 | Adafruit Feather RP2040 DVI | RP2040, 8 MiB | HDMI | Untested |
 | Adafruit Fruit Jam | RP2350B, 16 MiB | HDMI, SD slot, USB-A ports, headphone jack, PSRAM | Untested |
+| Waveshare RP2350-Tiny | RP2350A, 4 MiB | | Tested occasionally, outside the regular runs |
 | [PicoNES PCBs](https://github.com/PicoPlus-devel/pico_shared/tree/main/PCB) | By the board they carry | HDMI, SD slot | Untested |
 
 * **The Raspberry Pi Pico boards** (Pico, Pico W, Pico 2, Pico 2 W) are wired alike. The Pico
@@ -171,6 +172,25 @@ The boards' own ports take other GPIOs, some of which are also on the header:
 | PIO-USB | GP6, GP7 | GP28, GP29 |
 
 So on the RP2040-PiZero, composite video shares GPIOs with HDMI: leave its HDMI port empty.
+
+### Waveshare RP2350-Tiny
+
+Only the pads on its edges are used, so HDMI comes from the PIO: the HSTX GPIOs include back pads.
+GP27-29 reach their pads through 47 Ω resistors, which rule out composite video there. The schematic
+is on [Waveshare's wiki](https://www.waveshare.com/wiki/RP2350-Tiny).
+
+USB gamepads get no power when the board is powered from its 5V pad: a diode on its USB-C adapter
+(S4) blocks it.
+
+| Function | GPIO |
+| --- | --- |
+| HDMI | GP0-1 D2, GP2-3 D1, GP4-5 D0, GP6-7 clock |
+| Composite | GP0-4 |
+| SD card | GP26 clock, GP27 MOSI, GP28 MISO, GP29 CS |
+| NES gamepads | GP13 CLK, GP12 OUT, GP11 D0 of gamepad 1, GP10 D0 of gamepad 2 |
+| Light gun | GP9 D3, GP10 D4 (D0 of gamepad 2) |
+| I2S | GP8 data, GP14 bit clock, GP15 word select |
+| PWM audio | GP14 left, GP15 right |
 
 ### Raspberry Pi Pico boards
 
