@@ -505,6 +505,13 @@ static void run()
             clock_configure_int_divider(clk_peri, 0, CLOCKS_CLK_PERI_CTRL_AUXSRC_VALUE_CLKSRC_PLL_SYS, sys_hz, 3);
         }
 #endif
+#if MITE_FEATURE_LCD_VIDEO
+        // The LCD needs a fast SPI clock, which divides the peripheral clock. That runs from the system
+        // clock here, as the 48 MHz USB clock that the SDK picks is too slow.
+        if (app.live) {
+            clock_configure_undivided(clk_peri, 0, CLOCKS_CLK_PERI_CTRL_AUXSRC_VALUE_CLKSRC_PLL_SYS, OUTPUT_CLOCK_KHZ * 1000);
+        }
+#endif
     };
 
     // Looks up the ROM in the cache and checks it. If it's missing, reserves space for the host to

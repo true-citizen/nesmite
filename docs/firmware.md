@@ -11,8 +11,8 @@ The code defines the layouts: `image.hpp` for the flash, `control.hpp` for the P
 ## Two cores, one frame buffer
 
 Core 0 emulates. Core 1 owns the video output ([hdmi_output.md](hdmi_output.md),
-[composite_output.md](composite_output.md)) and feeds the audio output
-([audio_output.md](audio_output.md)).
+[composite_output.md](composite_output.md), [lcd_output.md](lcd_output.md)) and feeds the audio
+output ([audio_output.md](audio_output.md)).
 
 The cores share a single frame buffer (`screen`, in `src/platform/mcu/video/output.cpp`), which core
 1 shows as it is. Core 1 encodes each line just before sending it, and core 0 writes the lines ahead

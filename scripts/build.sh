@@ -23,7 +23,7 @@ fi
 builds="${*:-debug release checked
     waveshare_rp2040_pizero_hdmi_piousb waveshare_rp2350_pizero_hdmi
     waveshare_rp2350_pizero_riscv_hdmi waveshare_rp2350_pizero_riscv_composite pico_composite
-    pico_w_hdmi pico2_w_hdmi pico2_riscv_hdmi picoplus_adafruit_fruit_jam_hdmi_piousb}"
+    pico_w_hdmi pico2_w_hdmi pico2_lcd pico2_riscv_hdmi picoplus_adafruit_fruit_jam_hdmi_piousb}"
 
 logs=$(mktemp -d)
 trap 'rm -rf "$logs"' EXIT

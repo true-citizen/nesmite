@@ -42,8 +42,8 @@ empties the queue into the output playing, and applies its volume setting.
 
 ## I2S and PWM
 
-I2S and PWM are the audio outputs besides HDMI. Composite video needs one of them. HDMI video can
-also use one, on a board with GPIOs to spare, and the HDMI cable then carries no sound.
+I2S and PWM are the audio outputs besides HDMI. Composite video and the LCD need one of them. HDMI
+video can also use one, on a board with GPIOs to spare, and the HDMI cable then carries no sound.
 
 * **I2S** sends the samples to a DAC board, which gives a line-level signal.
 * **PWM** needs no DAC. Two pins carry fast pulses, and a filter turns them into a signal for

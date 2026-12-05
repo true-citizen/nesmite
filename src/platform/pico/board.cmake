@@ -7,7 +7,7 @@
 # and, optionally, the video output a build gets unless it sets MITE_VIDEO_OUTPUT (a board with no
 # obvious choice, as a Pico, sets none):
 #
-#   MITE_DEFAULT_VIDEO_OUTPUT     hdmi or composite
+#   MITE_DEFAULT_VIDEO_OUTPUT     hdmi, composite or lcd
 #
 # and the GPIOs of the functions it has, all optional:
 #
@@ -33,6 +33,9 @@
 #   MITE_COMPOSITE_GPIO_BASE      composite video: a GPIO per bit from this one up, least
 #   MITE_COMPOSITE_RESISTORS      significant first, each through its resistor (5, in ohms) to the
 #                                 RCA's center
+#   MITE_LCD_SPI                  an ILI9341 LCD (240x320, in portrait) on that SPI instance: the
+#   MITE_LCD_GPIOS                clock, data out (SDI), data in (SDO), chip select, data/command
+#                                 and reset (the last three driven by software)
 #   MITE_I2S_DATA_GPIO            an I2S DAC: data, then the bit clock and, on the next GPIO, the
 #   MITE_I2S_CLOCK_GPIO           word select
 #   MITE_TLV320_GPIOS             if the I2S DAC is a TLV320DAC3100 codec, set up over I2C: SDA and
@@ -50,8 +53,8 @@
 #   MITE_FLASH_RESERVED_END
 #
 # Two functions may share a GPIO only if no build uses them at once: two video outputs, two audio
-# outputs (one plays at a time), the test LED (composite only) and HDMI, and HDMI with I2S or PWM
-# audio if the board says HDMI_AUDIO_ONLY (board.cpp checks).
+# outputs (one plays at a time), the test LED (composite only) and HDMI or the LCD, and HDMI with I2S
+# or PWM audio if the board says HDMI_AUDIO_ONLY (board.cpp checks).
 #
 # `cmake -DMITE_BOARD=<board> -P board.cmake` prints the board's definitions as compiler flags, for
 # the tools that build its code on a PC.
@@ -65,6 +68,7 @@ set(_mite_board_variables
     MITE_NES_GAMEPAD1_GPIOS 3 MITE_NES_GAMEPAD2_GPIOS 3
     MITE_LIGHT_GUN_SENSOR_GPIO 1 MITE_LIGHT_GUN_TRIGGER_GPIO 1 MITE_LIGHT_GUN_TEST_LED_GPIO 1
     MITE_COMPOSITE_GPIO_BASE 1 MITE_COMPOSITE_RESISTORS 5
+    MITE_LCD_SPI 1 MITE_LCD_GPIOS 6
     MITE_I2S_DATA_GPIO 1 MITE_I2S_CLOCK_GPIO 1 MITE_TLV320_GPIOS 3
     MITE_PWM_AUDIO_GPIOS 2
     MITE_PSRAM_CS_GPIO 1
@@ -75,6 +79,7 @@ set(_mite_board_groups
     MITE_SD_CARD_SPI,MITE_SD_CARD_GPIOS
     MITE_LIGHT_GUN_SENSOR_GPIO,MITE_LIGHT_GUN_TRIGGER_GPIO
     MITE_COMPOSITE_GPIO_BASE,MITE_COMPOSITE_RESISTORS
+    MITE_LCD_SPI,MITE_LCD_GPIOS
     MITE_I2S_DATA_GPIO,MITE_I2S_CLOCK_GPIO)
 get_filename_component(_mite_source_dir ${CMAKE_CURRENT_LIST_DIR}/../../.. ABSOLUTE)
 

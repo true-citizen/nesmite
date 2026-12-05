@@ -11,14 +11,15 @@ add_compile_definitions(PICO_NO_BI_PROGRAM_BUILD_DATE=1)
 #
 
 # The video output, by default the board's, if it has one (board.cmake)
-set(MITE_VIDEO_OUTPUT ${MITE_DEFAULT_VIDEO_OUTPUT} CACHE STRING "The firmware's video output: hdmi or composite")
-set_property(CACHE MITE_VIDEO_OUTPUT PROPERTY STRINGS hdmi composite)
-if (NOT MITE_VIDEO_OUTPUT MATCHES "^(hdmi|composite)$")
-    message(FATAL_ERROR "Please set the video output: -DMITE_VIDEO_OUTPUT=[hdmi|composite]")
+set(MITE_VIDEO_OUTPUT ${MITE_DEFAULT_VIDEO_OUTPUT} CACHE STRING "The video output: hdmi, composite or lcd")
+set_property(CACHE MITE_VIDEO_OUTPUT PROPERTY STRINGS hdmi composite lcd)
+if (NOT MITE_VIDEO_OUTPUT MATCHES "^(hdmi|composite|lcd)$")
+    message(FATAL_ERROR "Please set the video output: -DMITE_VIDEO_OUTPUT=[hdmi|composite|lcd]")
 endif ()
 # The first GPIO of each video output in a board file
 set(hdmi_gpios MITE_HDMI_LANE_GPIOS)
 set(composite_gpios MITE_COMPOSITE_GPIO_BASE)
+set(lcd_gpios MITE_LCD_GPIOS)
 if (NOT DEFINED ${${MITE_VIDEO_OUTPUT}_gpios})
     message(FATAL_ERROR "The ${MITE_VIDEO_OUTPUT} output needs ${${MITE_VIDEO_OUTPUT}_gpios}, which the board file doesn't set (${MITE_BOARD_FILE})")
 endif ()
@@ -47,7 +48,7 @@ if (NOT (hdmi_video AND MITE_HDMI_AUDIO_ONLY))
     endif ()
 endif ()
 if (NOT (hdmi_video OR audio_i2s OR audio_pwm))
-    message(FATAL_ERROR "Composite video needs I2S or PWM audio, which the board file doesn't set (${MITE_BOARD_FILE})")
+    message(FATAL_ERROR "The ${MITE_VIDEO_OUTPUT} output needs I2S or PWM audio, which the board file doesn't set (${MITE_BOARD_FILE})")
 endif ()
 
 # HDMI from the RP2350's HSTX if the board wires it to the HSTX GPIOs (12-19), or else from the PIO.
@@ -83,8 +84,8 @@ endif ()
 # every start (scripts/usb_flash.py)
 option(MITE_BOOTSEL_VIA_DOUBLE_RESET "Two resets in a row start BOOTSEL" OFF)
 
-if (MITE_VIDEO_OUTPUT STREQUAL "composite")
-    set(video_output composite)
+if (NOT hdmi_video)
+    set(video_output ${MITE_VIDEO_OUTPUT})
 elseif (hdmi_hstx)
     set(video_output hdmi_hstx)
 else ()
@@ -102,6 +103,7 @@ endif ()
 target_compile_definitions(mite_features INTERFACE
     MITE_FEATURE_CRT_SIMULATION=0
     MITE_FEATURE_COMPOSITE_VIDEO=$<STREQUAL:${MITE_VIDEO_OUTPUT},composite>
+    MITE_FEATURE_LCD_VIDEO=$<STREQUAL:${MITE_VIDEO_OUTPUT},lcd>
     MITE_FEATURE_AUDIO_HDMI=$<BOOL:${hdmi_video}>
     MITE_FEATURE_AUDIO_I2S=$<BOOL:${audio_i2s}>
     MITE_FEATURE_AUDIO_PWM=$<BOOL:${audio_pwm}>
@@ -146,7 +148,7 @@ add_executable(mite_pico
     main.cpp
     mapper_code.cpp)
 
-if (NOT video_output STREQUAL "hdmi_hstx")
+if (video_output MATCHES "^(composite|hdmi_pio)$")
     pico_generate_pio_header(mite_pico ${CMAKE_CURRENT_LIST_DIR}/video/${video_output}.pio)
 endif ()
 if (audio_i2s)

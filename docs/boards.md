@@ -54,13 +54,13 @@ Each build is for one board and one set of outputs, and is named after them: the
 `src/platform/pico/boards/`, then a word for each option, in this order:
 
 ```text
-<board>[_riscv]_(hdmi|composite)[_piousb]
+<board>[_riscv]_(hdmi|composite|lcd)[_piousb]
 ```
 
 | Word | Means |
 | --- | --- |
 | `riscv` | Builds for an RP2350's RISC-V cores instead of its ARM ones |
-| `hdmi`, `composite` | The video output ([hdmi_output.md](hdmi_output.md), [composite_output.md](composite_output.md)) |
+| `hdmi`, `composite`, `lcd` | The video output ([hdmi_output.md](hdmi_output.md), [composite_output.md](composite_output.md), [lcd_output.md](lcd_output.md)) |
 | `piousb` | Reads the USB gamepads on the board's PIO-USB port ([peripherals.md](peripherals.md#pio-usb-port)) |
 
 So `pico2_composite` is a Pico 2 (or Pico 2 W) with composite video. The audio output isn't part of
@@ -85,8 +85,9 @@ $env:Path = "$HOME\.pico-sdk\cmake\v4.3.4\bin;$HOME\.pico-sdk\ninja\v1.13.2;$env
 Not every combination works:
 
 * RISC-V needs an RP2350.
-* Composite video and PIO-USB need pins in the board file: the PicoNES boards have none for
-  composite, the Feathers none for PIO-USB.
+* Composite video, the LCD and PIO-USB need pins in the board file: the PicoNES boards have none for
+  composite, only the Raspberry Pi Pico boards have them for the LCD, and the Feathers have none for
+  PIO-USB.
 * On the Feathers, HDMI builds play sound over HDMI only.
 
 By default, `scripts/build.sh` builds the PC's builds and a few firmware ones that together cover
@@ -107,7 +108,7 @@ output. Instead of a name, the build then takes the options that a name sets:
 | Option | Values |
 | --- | --- |
 | `MITE_BOARD` | The name of a file in `src/platform/pico/boards/`, or the path of your own board file |
-| `MITE_VIDEO_OUTPUT` | `hdmi` or `composite`, or none for the default of the board file |
+| `MITE_VIDEO_OUTPUT` | `hdmi`, `composite` or `lcd`, or none for the default of the board file |
 | `MITE_PIO_USB` | `ON` reads the USB gamepads on the board's PIO-USB port |
 | `PICO_PLATFORM` | `rp2350-riscv` builds for an RP2350's RISC-V cores |
 
@@ -207,6 +208,7 @@ GPIOs, which on a Pico 2 are the HSTX ones.
 | Light gun | GP27 D3 (32), GP28 D4 (34) |
 | HDMI | GP12-13 D0 (16, 17), GP18-19 D1 (24, 25), GP16-17 D2 (21, 22), GP14-15 clock (19, 20) |
 | Composite | GP16-20 (21, 22, 24, 25, 26) |
+| LCD | GP14 SCK (19), GP15 SDI (20), GP12 SDO (16), GP13 CS (17), GP16 DC (21), GP17 reset (22) |
 | I2S | GP26 data (31), GP0 bit clock (1), GP1 word select (2) |
 | PWM audio | GP0 left (1), GP1 right (2) |
 | PIO-USB | GP21 D+ (27), GP22 D- (29) |

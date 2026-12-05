@@ -27,6 +27,17 @@ struct SdCardGpios final
     u64 unused; // a bit per GPIO
 };
 
+struct LcdGpios final
+{
+    u32 spi;
+    u32 clock;
+    u32 out;
+    u32 in;
+    u32 select;
+    u32 data_command;
+    u32 reset;
+};
+
 constexpr u64 gpio_mask(auto... gpios)
 {
     return (0ull | ... | (1ull << gpios));
@@ -74,6 +85,9 @@ inline constexpr u32 LIGHT_GUN_TEST_LED_GPIO = MITE_LIGHT_GUN_TEST_LED_GPIO;
 #ifdef MITE_COMPOSITE_GPIO_BASE
 inline constexpr u32 COMPOSITE_GPIO_BASE = MITE_COMPOSITE_GPIO_BASE;
 inline constexpr u32 COMPOSITE_RESISTORS[5] = {MITE_COMPOSITE_RESISTORS};
+#endif
+#ifdef MITE_LCD_GPIOS
+inline constexpr LcdGpios LCD = {MITE_LCD_SPI, MITE_LCD_GPIOS};
 #endif
 #ifdef MITE_I2S_DATA_GPIO
 inline constexpr u32 I2S_DATA_GPIO = MITE_I2S_DATA_GPIO;

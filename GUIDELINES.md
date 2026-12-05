@@ -32,6 +32,7 @@ process, architecture, important quirks and, where it would inform an implementa
 | `storage.md` | Files, saves and settings, the SD card, the ROM cache |
 | `hdmi_output.md` | HDMI output: signal, encoding, sound, deadline, lessons |
 | `composite_output.md` | Composite output: signal, design decisions, evidence |
+| `lcd_output.md` | LCD output: avoiding tearing, SPI, limits |
 | `audio_output.md` | How the PC and the board play the sound: the board's queue, I2S and PWM |
 | `fast_forward.md` | Fast-forward and half speed, with the sound's time stretch |
 | `ui.md` | Menus and Home: behavior, look, design (font in `tools/ui/`) |

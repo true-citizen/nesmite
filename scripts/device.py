@@ -68,7 +68,7 @@ from lib.probe import OpenOcd, add_build_options, enable_xip_reads, firmware_bui
 # OpenOCD's target by CPU
 TARGETS = {"rp2040": "rp2040", "rp2350-arm": "rp2350", "rp2350-riscv": "rp2350-riscv"}
 # Lines per frame of each build's video output
-FRAME_LINES = {"hdmi": 525, "hdmi_720p": 750, "composite": 262}
+FRAME_LINES = {"hdmi": 525, "hdmi_720p": 750, "composite": 262, "lcd": 262}
 
 ROM_CACHE_MAGIC = 0x43524D4E  # "NMRC"
 # Mirror src/emu/cart.hpp and src/platform/common/storage/fds.cpp
@@ -687,7 +687,7 @@ def main():
     run.add_argument("--frames", type=int, default=600)
     run.add_argument("--input", help='controller 1 input, e.g. "60 T6", as mite_headless '
                      '(default: the game\'s in the test plan, as scripts/headless.py plays it; "" for none)')
-    run.add_argument("--clock", type=float, help="system clock in MHz, up to the output's: 252 for HDMI from the PIO, 288 from the HSTX, or 315 for composite video (default: that)")
+    run.add_argument("--clock", type=float, help="system clock in MHz, up to the output maximum: 252 for HDMI from the PIO or an LCD, 288 for HDMI from the HSTX, or 315 for composite video (default: that)")
     run.add_argument("--voltage", type=float, help="core voltage, up to 1.30 V (default: 1.20)")
     run.add_argument("--live", action="store_true", help="show the video and play the audio on the build's output, at its pace (needs its clock)")
     run.add_argument("--speed", type=float, choices=[0.5, 1, 2, 3, 4], default=1,

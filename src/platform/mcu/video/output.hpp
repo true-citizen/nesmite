@@ -6,10 +6,10 @@
 
 namespace mite {
 
-// Video output on core 1: 640x480 at 60 Hz (or HDMI at 1280x720), with the NES picture doubled
-// (tripled at 720p) or scaled, and centered. Scanlines reach core 1 through a single frame buffer,
-// which paces the emulator to the output and keeps showing the last frame. Core 1 also sends the
-// audio (audio/audio_queue.hpp).
+// Video output on core 1: HDMI at 640x480 and 60 Hz (or 1280x720), with the NES picture doubled
+// (tripled at 720p) or scaled, and centered; composite video; or an LCD. Scanlines reach core 1
+// through a single frame buffer, which paces the emulator to the output and keeps showing the last
+// frame. Core 1 also sends the audio (audio/audio_queue.hpp).
 
 // The output's lines: system clock cycles in each, in a frame, and those each NES line of the picture
 // shows on
@@ -32,6 +32,11 @@ struct OutputTiming final
 // 88 cycles per subcarrier cycle, a NES line per output line, frames averaging a dot short
 inline constexpr u32 OUTPUT_CLOCK_KHZ = 315000;
 inline constexpr OutputTiming COMPOSITE_TIMING = {20005, 262, 1, 5241368};
+#elif MITE_FEATURE_LCD_VIDEO
+// One output line per NES line, with NES timing. The SPI, at a quarter of the system clock, sends a
+// row of the picture in each.
+inline constexpr u32 OUTPUT_CLOCK_KHZ = 252000;
+inline constexpr OutputTiming LCD_TIMING = {16004, 262, 1, 16004 * 262};
 #else
 // 10 cycles per pixel from the PIO, and from the HSTX, which has a clock of its own, the same at
 // either resolution
@@ -66,6 +71,11 @@ inline const OutputTiming& output_timing()
 constexpr const OutputTiming& output_timing()
 {
     return COMPOSITE_TIMING;
+}
+#elif MITE_FEATURE_LCD_VIDEO
+constexpr const OutputTiming& output_timing()
+{
+    return LCD_TIMING;
 }
 #else
 constexpr const OutputTiming& output_timing()

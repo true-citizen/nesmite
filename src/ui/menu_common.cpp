@@ -27,7 +27,7 @@ MITE_COLD static bool setting_hidden(const Settings& settings, u32 setting)
     if (is_volume_setting(setting)) {
         return setting - SETTING_VOLUME_HDMI != settings.audio_output;
     }
-#if MITE_FEATURE_COMPOSITE_VIDEO
+#if MITE_FEATURE_COMPOSITE_VIDEO || MITE_FEATURE_LCD_VIDEO
     if (setting == SETTING_SCALING || setting == SETTING_SCANLINES) {
         return true;
     }

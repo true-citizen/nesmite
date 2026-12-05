@@ -24,9 +24,9 @@ static_assert(I2S_DATA_GPIO != PWM_AUDIO_GPIOS[0] && I2S_DATA_GPIO != PWM_AUDIO_
 #endif
 
 // All of the board's GPIOs, or ~0 if two functions that a build may use at once share one. A build
-// has one video output and plays one audio output at a time, so HDMI and composite may share GPIOs,
-// as may I2S and PWM, and HDMI and the light gun test LED (composite only). HDMI and I2S or PWM may
-// too, on a board whose HDMI builds play sound over HDMI only.
+// has one video output and plays one audio output at a time, so the video outputs may share GPIOs, as
+// may I2S and PWM, and the light gun test LED (composite only) and the other video outputs. HDMI and
+// I2S or PWM may too, on a board whose HDMI builds play sound over HDMI only.
 static constexpr u64 BOARD_GPIOS = [] {
     // The outputs a function is for, a bit each: 0 if it is in every build
     struct Builds final
@@ -34,7 +34,7 @@ static constexpr u64 BOARD_GPIOS = [] {
         u32 video;
         u32 audio;
     };
-    [[maybe_unused]] constexpr u32 VIDEO_HDMI = 1, VIDEO_COMPOSITE = 2;
+    [[maybe_unused]] constexpr u32 VIDEO_HDMI = 1, VIDEO_COMPOSITE = 2, VIDEO_LCD = 4;
     [[maybe_unused]] constexpr u32 AUDIO_HDMI = 1, AUDIO_I2S = 2, AUDIO_PWM = 4;
     constexpr Builds ALWAYS = {0, 0};
     struct Use final
@@ -78,6 +78,9 @@ static constexpr u64 BOARD_GPIOS = [] {
 #endif
 #ifdef MITE_COMPOSITE_GPIO_BASE
     use({VIDEO_COMPOSITE, 0}, {COMPOSITE_GPIO_BASE, COMPOSITE_GPIO_BASE + 1, COMPOSITE_GPIO_BASE + 2, COMPOSITE_GPIO_BASE + 3, COMPOSITE_GPIO_BASE + 4});
+#endif
+#ifdef MITE_LCD_GPIOS
+    use({VIDEO_LCD, 0}, {LCD.clock, LCD.out, LCD.in, LCD.select, LCD.data_command, LCD.reset});
 #endif
 #ifdef MITE_I2S_DATA_GPIO
     use({0, AUDIO_I2S}, {I2S_DATA_GPIO, I2S_CLOCK_GPIO, I2S_CLOCK_GPIO + 1});
