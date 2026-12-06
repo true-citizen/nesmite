@@ -20,7 +20,7 @@ endif ()
 set(hdmi_gpios MITE_HDMI_LANE_GPIOS)
 set(composite_gpios MITE_COMPOSITE_GPIO_BASE)
 if (NOT DEFINED ${${MITE_VIDEO_OUTPUT}_gpios})
-    message(FATAL_ERROR "The ${MITE_VIDEO_OUTPUT} output needs ${${MITE_VIDEO_OUTPUT}_gpios}, which the board's file doesn't set (${MITE_BOARD_FILE})")
+    message(FATAL_ERROR "The ${MITE_VIDEO_OUTPUT} output needs ${${MITE_VIDEO_OUTPUT}_gpios}, which the board file doesn't set (${MITE_BOARD_FILE})")
 endif ()
 
 # USB gamepads on the PIO-USB port, which takes the chip's last PIO, so that the USB port can power
@@ -47,7 +47,7 @@ if (NOT (hdmi_video AND MITE_HDMI_AUDIO_ONLY))
     endif ()
 endif ()
 if (NOT (hdmi_video OR audio_i2s OR audio_pwm))
-    message(FATAL_ERROR "Composite video needs I2S or PWM audio, which the board's file doesn't set (${MITE_BOARD_FILE})")
+    message(FATAL_ERROR "Composite video needs I2S or PWM audio, which the board file doesn't set (${MITE_BOARD_FILE})")
 endif ()
 
 # HDMI from the RP2350's HSTX if the board wires it to the HSTX GPIOs (12-19), or else from the PIO.

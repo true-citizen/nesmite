@@ -7,7 +7,7 @@
 
 namespace mite {
 
-// The wiring, from the board's file (board.cmake lists what each GPIO is for): a function the board
+// The wiring, from the board file (board.cmake lists what each GPIO is for): a function the board
 // lacks has no definitions.
 
 struct NesGamepadGpios final

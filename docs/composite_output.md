@@ -62,7 +62,7 @@ code at 0.313 V, flat rather than dithered, which gives truer colors. Sync uses 
 The codes aren't evenly spaced. The resistors aren't exact binary weights, each pin adds about 35 Ω
 to its resistor, and the pins that are low pull the output down through theirs. So `dac_table()`
 computes each code's voltage at compile time from the resistors, `MITE_COMPOSITE_RESISTORS` in the
-board's file:
+board file:
 
 ```
 G[i] = 1 / (R[i] + 35)    V(code) = 3.3 * sum(G[i] of set bits) / (sum(G) + 1/75)

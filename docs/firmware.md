@@ -92,8 +92,8 @@ endpoints.
 From its start, the flash holds the loader, the cold code ([Code in flash](#code-in-flash)), the
 installed firmware, the header database (with room to grow), the FDS BIOS, and the
 [ROM cache](storage.md#rom-cache) up to its end, or up to what another program keeps there
-(`MITE_FLASH_RESERVED_END` in the board's file). A build for pico-bootLoader starts this layout
-after that program's 512 KiB ([boards.md](boards.md#pico-bootloader)).
+(`MITE_FLASH_RESERVED_END` in the board file). A build for pico-bootLoader starts this layout after
+that program's 512 KiB ([boards.md](boards.md#pico-bootloader)).
 
 **Size.** The firmware asks the flash chip for its size at startup, so a board with a larger chip
 than its SDK board's can use all of it. The firmware reads the last byte of the JEDEC ID, trusts

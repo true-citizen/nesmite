@@ -1,5 +1,5 @@
 # The board a firmware is for, from its file: MITE_BOARD names one in boards/, or gives the path of
-# another (absolute, or from the source folder). A board's file sets:
+# another (absolute, or from the source folder). A board file sets:
 #
 #   PICO_BOARD                    the Pico SDK's board, which gives the chip and the flash (one the
 #                                 SDK lacks has its header in boards/sdk/, named after it)
@@ -78,7 +78,7 @@ set(_mite_board_groups
     MITE_I2S_DATA_GPIO,MITE_I2S_CLOCK_GPIO)
 get_filename_component(_mite_source_dir ${CMAKE_CURRENT_LIST_DIR}/../../.. ABSOLUTE)
 
-# Sets MITE_BOARD_FILE and what the board's file sets, after checking it.
+# Sets MITE_BOARD_FILE and what the board file sets, after checking it.
 macro(mite_include_board)
     if (EXISTS ${_mite_source_dir}/src/platform/pico/boards/${MITE_BOARD}.cmake)
         set(MITE_BOARD_FILE ${_mite_source_dir}/src/platform/pico/boards/${MITE_BOARD}.cmake)

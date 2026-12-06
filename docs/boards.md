@@ -48,7 +48,7 @@ Ninja when it creates or imports a project that uses that version. To use other 
 `-DPICO_SDK_PATH` and `-DPICO_TOOLCHAIN_PATH`. On Linux and macOS, the SDK's picotool needs libusb
 1.0 for the RP2350.
 
-Each build is for one board and one set of outputs, and is named after them: the board's file in
+Each build is for one board and one set of outputs, and is named after them: the board file in
 `src/platform/pico/boards/`, then a word for each option, in this order:
 
 ```text
@@ -104,8 +104,8 @@ output. Instead of a name, the build then takes the options that a name sets:
 
 | Option | Values |
 | --- | --- |
-| `MITE_BOARD` | The name of a file in `src/platform/pico/boards/`, or the path of your own board's file |
-| `MITE_VIDEO_OUTPUT` | `hdmi` or `composite`, or none for the board file's default |
+| `MITE_BOARD` | The name of a file in `src/platform/pico/boards/`, or the path of your own board file |
+| `MITE_VIDEO_OUTPUT` | `hdmi` or `composite`, or none for the default of the board file |
 | `MITE_PIO_USB` | `ON` reads the USB gamepads on the board's PIO-USB port |
 | `PICO_PLATFORM` | `rp2350-riscv` builds for an RP2350's RISC-V cores |
 
@@ -118,7 +118,7 @@ cmake --build ../mite_build_my_board --target mite_uf2
 For a board the SDK doesn't know, `pico` (RP2040) or `pico2` (RP2350A) usually works as the SDK
 board, because the firmware asks the flash chip for its size. An RP2350B, an unusual flash chip, or
 pins that the SDK's header assigns to something else need an SDK board header. Put it in an `sdk/`
-folder next to the board's file, named after the board.
+folder next to the board file, named after the board.
 
 ### pico-bootLoader
 
@@ -216,7 +216,7 @@ Each family shares a layout, so a circuit built for one board fits the others, e
 behind the pins differ. The NES controller port's lines sit next to each other in the port's order
 (CLK, OUT, D0), related functions take neighboring pins, and SDA and SCL stay free for I2C devices,
 such as controllers that plug into the STEMMA QT connector. The light gun's D4 shares gamepad 2's
-D0. Each board's file explains its choices.
+D0. Each board file explains its choices.
 
 Composite video avoids the GPIOs that drive an LED, which would distort the signal.
 
