@@ -33,7 +33,7 @@
 #   MITE_COMPOSITE_GPIO_BASE      composite video: a GPIO per bit from this one up, least
 #   MITE_COMPOSITE_RESISTORS      significant first, each through its resistor (5, in ohms) to the
 #                                 RCA's center
-#   MITE_LCD_SPI                  an ILI9341 LCD (240x320, in portrait) on that SPI instance: the
+#   MITE_LCD_SPI                  an LCD panel (240x320, in portrait) on that SPI instance: the
 #   MITE_LCD_GPIOS                clock, data out (SDI), data in (SDO), chip select, data/command
 #                                 and reset (the last three driven by software)
 #   MITE_I2S_DATA_GPIO            an I2S DAC: data, then the bit clock and, on the next GPIO, the

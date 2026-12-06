@@ -17,46 +17,22 @@
 
 namespace mite {
 
-// An ILI9341 LCD, 240x320 in portrait, over SPI. It shows the middle 240 columns of the picture,
-// centered vertically.
-//
-// The panel refreshes the glass from its own memory, at its own pace, so a frame written during a
-// refresh tears where the two cross. The refresh covers 320 lines plus blanking in about a frame,
-// while the rows arrive at the NES pace of 262 lines, so it always moves faster than the rows. A
-// frame that starts just after the refresh has passed the top of the picture therefore never meets
-// it, as long as the last row goes out before the next refresh comes around. That leaves a window of
-// 8 to 14 ms in each frame.
-//
-// A line clock sends the rows with NES timing, and the panel follows: once per frame, core 1 reads
-// which line the panel is refreshing and adjusts its blanking. Frames start late in the window, close
-// to the next refresh, which then shows them sooner.
-static constexpr u32 PANEL_LINES = 320;
+// An LCD panel over SPI, 240x320 in portrait, showing the middle 240 columns of the picture between
+// black bands. The panel refreshes the glass from its own memory at its own pace, so a frame written
+// across a refresh tears. The output sends the rows with NES timing from a line clock, and once per
+// frame core 1 reads which line the panel is refreshing and adjusts its front porch, so that frames
+// start just behind a refresh, which then outruns the rows.
 static constexpr u32 PICTURE_WIDTH = 240;
 static constexpr u32 PICTURE_LEFT = (NES_WIDTH - PICTURE_WIDTH) / 2; // NES pixels cut on each side
-static constexpr u32 PICTURE_TOP = (PANEL_LINES - NES_HEIGHT) / 2;
 static constexpr u32 V_TOTAL = LCD_TIMING.frame_lines;
 static_assert(LCD_TIMING.picture_lines() == NES_HEIGHT);
-// How many lines before it encodes row 0 core 1 takes the overlay and the palette, and then syncs
-// with the panel
-static constexpr u32 FRAME_SETUP_LINES = 2;
-static constexpr u32 SYNC_LINES = 1;
-
-// How many lines before the end of the window the sync aims for, in panel lines: room for its error
-static constexpr u32 SYNC_MARGIN = 32;
-// Each porch (the blank lines before and after the picture) takes 2 to 127 lines. The sync varies the
-// front porch, which starts with enough room for the panel clock to drift either way.
-static constexpr u32 MIN_PORCH = 2;
-static constexpr u32 MAX_PORCH = 127;
-static constexpr u32 PORCH_MARGIN = 30;
-// Horizontal porches, in dots, as after a reset
-static constexpr u8 H_PORCHES[2] = {0x0A, 0x14};
 
 // SPI pins: the instance alternates every 8 GPIOs, and the function repeats every 4
 static constexpr bool spi_gpio(u32 gpio, u32 function)
 {
     return gpio / 8 % 2 == LCD.spi && gpio % 4 == function;
 }
-static_assert(spi_gpio(LCD.in, 0) && spi_gpio(LCD.clock, 2) && spi_gpio(LCD.out, 3), "The LCD clock, data out and data in GPIOs must have its SPI instance's SCK, TX and RX functions");
+static_assert(spi_gpio(LCD.in, 0) && spi_gpio(LCD.clock, 2) && spi_gpio(LCD.out, 3), "The LCD clock, data out and data in GPIOs must be the SCK, TX and RX of its SPI instance");
 static_assert(!SD_CARD || SD_CARD->spi != LCD.spi, "The LCD and the SD card need an SPI instance each");
 
 // SPI mode 3 sends frames back to back. The SPI clock is the system clock divided by 4 for pixels,
@@ -73,18 +49,7 @@ static constexpr u32 COMMAND_FORMAT = spi_format(8, COMMAND_CLOCK_DIVIDER);
 // A row goes out within its line, with time left for the line IRQ to start the next one
 static_assert(PICTURE_WIDTH * 16 * SPI_PRESCALE * PIXEL_CLOCK_DIVIDER + 500 <= LCD_TIMING.line_cycles);
 
-// The line clock: a PWM slice that no GPIO uses here
-static constexpr u32 LINE_SLICE = NUM_PWM_SLICES - 1;
-#if MITE_FEATURE_AUDIO_PWM
-static_assert([] {
-    auto slice = [](u32 gpio) { // as PWM_GPIO_SLICE_NUM() in the SDK
-        return gpio < 32 ? gpio / 2 % 8 : 8 + gpio / 2 % 4;
-    };
-    return slice(PWM_AUDIO_GPIOS[0]) != LINE_SLICE && slice(PWM_AUDIO_GPIOS[1]) != LINE_SLICE;
-}(),
-    "PWM audio can't use the LCD's line clock slice");
-#endif
-
+// The standard commands (MIPI DCS), which panel models share
 enum LcdCommand : u8
 {
     CMD_NOP = 0x00,
@@ -94,18 +59,94 @@ enum LcdCommand : u8
     CMD_PAGES = 0x2B,
     CMD_WRITE = 0x2C,
     CMD_SCANLINE = 0x45,
-    CMD_FRAME_RATE = 0xB1,
-    CMD_PORCHES = 0xB5,
 };
 
-// The setup after a reset that the panel maker recommends, as most drivers use it
+MITE_ALWAYS_INLINE static spi_hw_t* lcd_spi()
+{
+    return spi_get_hw(spi_get_instance(LCD.spi));
+}
+
+// Waits until the SPI has sent everything
+MITE_ALWAYS_INLINE static void wait_for_spi()
+{
+    while ((lcd_spi()->sr & SPI_SSPSR_BSY_BITS) != 0) {
+    }
+}
+
+// Sets the SPI frame size and clock, while the panel isn't selected
+MITE_ALWAYS_INLINE static void set_spi_format(u32 format)
+{
+    spi_hw_t* spi = lcd_spi();
+    spi->cr1 = 0;
+    spi->cr0 = format;
+    spi->cr1 = SPI_SSPCR1_SSE_BITS;
+}
+
+// Selects the panel and sends a command byte, with data to follow
+MITE_ALWAYS_INLINE static void begin_command(u32 command)
+{
+    gpio_put(LCD.select, false);
+    gpio_put(LCD.data_command, false);
+    lcd_spi()->dr = command;
+    wait_for_spi();
+    gpio_put(LCD.data_command, true);
+}
+
+// Sends a command and its parameters, in the command format
+static void MITE_NEVER_INLINE __attribute__((noclone)) __scratch_x("lcd") send_command(u32 command, const u8* parameters, u32 count)
+{
+    spi_hw_t* spi = lcd_spi();
+    begin_command(command);
+    for (u32 i = 0; i < count; i++) {
+        while ((spi->sr & SPI_SSPSR_TNF_BITS) == 0) {
+        }
+        spi->dr = parameters[i];
+    }
+    wait_for_spi();
+    gpio_put(LCD.select, true);
+}
+
+// Reads the line that the panel is refreshing, in the command format. The value follows a dummy bit.
+static u32 MITE_NEVER_INLINE __scratch_x("lcd") read_scanline()
+{
+    spi_hw_t* spi = lcd_spi();
+    while ((spi->sr & SPI_SSPSR_RNE_BITS) != 0) {
+        (void)spi->dr;
+    }
+    begin_command(CMD_SCANLINE);
+    for (u32 i = 0; i < 3; i++) {
+        spi->dr = 0;
+    }
+    wait_for_spi();
+    gpio_put(LCD.select, true);
+    (void)spi->dr; // received during the command
+    u32 bits = spi->dr << 16;
+    bits |= spi->dr << 8;
+    bits |= spi->dr;
+    return (bits >> 7) & 0x3FF;
+}
+
+// The panel model, an ILI9341: what another model would replace. Its refresh takes PANEL_LINES lines
+// and a porch (blank lines) before and after them, each line line_clocks(setting) cycles of the
+// panel oscillator.
+static constexpr u32 PANEL_LINES = 320;
+static constexpr u32 MIN_PORCH = 2;
+static constexpr u32 MAX_PORCH = 127;
+static constexpr u32 LINE_SETTINGS = 16;
+static constexpr u32 line_clocks(u32 setting)
+{
+    return 16 + setting;
+}
+
 struct PanelCommand final
 {
     u8 command;
     u8 count;
     u8 parameters[15];
 };
-static constexpr PanelCommand PANEL_SETUP[] = {
+
+// The setup after a reset that the panel maker recommends, as most drivers use it
+static constexpr PanelCommand MITE_COLD_RODATA PANEL_SETUP[] = {
     {0xCF, 3, {0x00, 0xC1, 0x30}}, // power control B
     {0xED, 4, {0x64, 0x03, 0x12, 0x81}}, // power on sequence
     {0xE8, 3, {0x85, 0x00, 0x78}}, // driver timing A
@@ -124,6 +165,40 @@ static constexpr PanelCommand PANEL_SETUP[] = {
     {0xE0, 15, {0x0F, 0x31, 0x2B, 0x0C, 0x0E, 0x08, 0x4E, 0xF1, 0x37, 0x07, 0x10, 0x03, 0x0E, 0x09, 0x00}}, // positive gamma
     {0xE1, 15, {0x00, 0x0E, 0x14, 0x03, 0x11, 0x07, 0x31, 0xC1, 0x48, 0x08, 0x0F, 0x0C, 0x31, 0x36, 0x0F}}, // negative gamma
 };
+
+static void set_line_setting(u32 setting)
+{
+    const u8 frame_rate[2] = {0, (u8)line_clocks(setting)}; // undivided oscillator
+    send_command(0xB1, frame_rate, 2);
+}
+
+MITE_ALWAYS_INLINE static void set_panel_porches(u32 back, u32 front)
+{
+    const u8 porches[4] = {(u8)front, (u8)back, 0x0A, 0x14}; // horizontal ones as after a reset
+    send_command(0xB5, porches, 4);
+}
+
+static constexpr u32 PICTURE_TOP = (PANEL_LINES - NES_HEIGHT) / 2;
+// Lines before encoding row 0 at which core 1 takes the overlay and the palette, then syncs with the
+// panel
+static constexpr u32 FRAME_SETUP_LINES = 2;
+static constexpr u32 SYNC_LINES = 1;
+// How far before the end of the window the sync aims, in panel lines: room for its error
+static constexpr u32 SYNC_MARGIN = 32;
+// Room for the front porch to shrink when the panel clock drifts
+static constexpr u32 PORCH_MARGIN = 30;
+
+// The line clock: a PWM slice that no GPIO uses here
+static constexpr u32 LINE_SLICE = NUM_PWM_SLICES - 1;
+#if MITE_FEATURE_AUDIO_PWM
+static_assert([] {
+    auto slice = [](u32 gpio) { // as PWM_GPIO_SLICE_NUM() in the SDK
+        return gpio < 32 ? gpio / 2 % 8 : 8 + gpio / 2 % 4;
+    };
+    return slice(PWM_AUDIO_GPIOS[0]) != LINE_SLICE && slice(PWM_AUDIO_GPIOS[1]) != LINE_SLICE;
+}(),
+    "PWM audio can't use the PWM slice of the LCD line clock");
+#endif
 
 // used by core 1 and the DMA
 struct LcdOutput final
@@ -162,71 +237,6 @@ MITE_ALWAYS_INLINE static void set_line_nes_color(u32 i, u32 emphasis, u32 color
 
 namespace mite {
 
-MITE_ALWAYS_INLINE static spi_hw_t* lcd_spi()
-{
-    return spi_get_hw(spi_get_instance(LCD.spi));
-}
-
-// Waits until the SPI has sent everything
-MITE_ALWAYS_INLINE static void wait_for_spi()
-{
-    while ((lcd_spi()->sr & SPI_SSPSR_BSY_BITS) != 0) {
-    }
-}
-
-// Sets the SPI frame size and clock, while the panel isn't selected
-MITE_ALWAYS_INLINE static void set_spi_format(u32 format)
-{
-    spi_hw_t* spi = lcd_spi();
-    spi->cr1 = 0;
-    spi->cr0 = format;
-    spi->cr1 = SPI_SSPCR1_SSE_BITS;
-}
-
-// Selects the panel and sends a command byte, with data to follow
-MITE_ALWAYS_INLINE static void begin_command(u32 command)
-{
-    gpio_put(LCD.select, false);
-    gpio_put(LCD.data_command, false);
-    lcd_spi()->dr = command;
-    wait_for_spi();
-    gpio_put(LCD.data_command, true);
-}
-
-// Sends a command and its parameters, in the command format
-MITE_ALWAYS_INLINE static void send_command(u32 command, const u8* parameters, u32 count)
-{
-    spi_hw_t* spi = lcd_spi();
-    begin_command(command);
-    for (u32 i = 0; i < count; i++) {
-        while ((spi->sr & SPI_SSPSR_TNF_BITS) == 0) {
-        }
-        spi->dr = parameters[i];
-    }
-    wait_for_spi();
-    gpio_put(LCD.select, true);
-}
-
-// Reads the line that the panel is refreshing, in the command format. The value follows a dummy bit.
-MITE_ALWAYS_INLINE static u32 read_scanline()
-{
-    spi_hw_t* spi = lcd_spi();
-    while ((spi->sr & SPI_SSPSR_RNE_BITS) != 0) {
-        (void)spi->dr;
-    }
-    begin_command(CMD_SCANLINE);
-    for (u32 i = 0; i < 3; i++) {
-        spi->dr = 0;
-    }
-    wait_for_spi();
-    gpio_put(LCD.select, true);
-    (void)spi->dr; // received during the command
-    u32 bits = spi->dr << 16;
-    bits |= spi->dr << 8;
-    bits |= spi->dr;
-    return (bits >> 7) & 0x3FF;
-}
-
 // Selects the panel and starts writing pixels from the top of the window. The SPI stays in the pixel
 // format until end_pixels(), so the command byte goes out in a 16-bit frame, after a NOP.
 MITE_ALWAYS_INLINE static void begin_pixels()
@@ -244,19 +254,11 @@ MITE_ALWAYS_INLINE static void end_pixels()
     set_spi_format(COMMAND_FORMAT);
 }
 
-MITE_ALWAYS_INLINE static void set_porches()
-{
-    auto& o = output;
-    const u8 porches[4] = {o.front_porch, o.back_porch, H_PORCHES[0], H_PORCHES[1]};
-    send_command(CMD_PORCHES, porches, 4);
-}
-
 // Encodes the unpacked pixels into a row.
 static void MITE_NEVER_INLINE __scratch_x("lcd") encode_line(u16* out)
 {
     const u8* offsets = reinterpret_cast<const u8*>(output.unpacked_pixels) + PICTURE_LEFT;
     const u8* colors = reinterpret_cast<const u8*>(output.line_colors);
-#pragma GCC unroll 4
     for (u32 x = 0; x < PICTURE_WIDTH; x++) {
         out[x] = static_cast<u16>(*reinterpret_cast<const u32*>(colors + offsets[x]));
     }
@@ -279,7 +281,7 @@ static void MITE_NEVER_INLINE __scratch_x("lcd") sync_panel()
         u32 porch = (u32)clamp((o.front_porch_sum >> 8) + (ahead >> 1), (s32)MIN_PORCH, (s32)MAX_PORCH);
         if (porch != o.front_porch) {
             o.front_porch = (u8)porch;
-            set_porches();
+            set_panel_porches(o.back_porch, porch);
         }
     }
     begin_pixels();
@@ -348,26 +350,22 @@ MITE_IRQ_ON_CORE1 static void handle_line_irq()
     }
 }
 
-// Measures the panel clock, then sets the refresh to last one frame, using the most clocks per line
-// (up to 31) that still leave room to shorten the front porch. If the panel doesn't report its line,
-// it stays unsynced.
+// Measures the panel clock, then sets the refresh to last one frame, with the slowest line setting
+// that leaves the front porch room to shrink. If the panel doesn't report its line, it stays unsynced.
 MITE_COLD static void set_refresh()
 {
     auto& o = output;
-    static constexpr u32 DEFAULT_CLOCKS = 31;
+    static constexpr u32 SLOWEST = LINE_SETTINGS - 1;
     static constexpr u32 FRAMES = 4;
-    o.back_porch = MIN_PORCH;
-    o.front_porch = MIN_PORCH;
-    u8 frame_rate[2] = {0, DEFAULT_CLOCKS};
-    send_command(CMD_FRAME_RATE, frame_rate, 2);
-    set_porches();
-    // Time the refresh over FRAMES wraps of the line. If the data out pin isn't wired, no wrap comes
-    // within 100 ms.
-    u32 start = time_us_32(), first = 0, wraps = 0, last = read_scanline();
-    while (wraps <= FRAMES && time_us_32() - start < 100000) {
+    set_line_setting(SLOWEST);
+    set_panel_porches(MIN_PORCH, MIN_PORCH);
+    // Time FRAMES refreshes, between wraps of the line. If the data in pin isn't wired, it reads 0, and
+    // no wrap comes.
+    u32 start = time_us_32(), first = 0, wraps = 0;
+    for (u32 last = read_scanline(); wraps <= FRAMES && time_us_32() - start < 100000;) {
         u32 line = read_scanline();
-        if (line < last) {
-            first = wraps++ == 0 ? time_us_32() : first;
+        if (line < last && wraps++ == 0) {
+            first = time_us_32();
         }
         last = line;
     }
@@ -376,30 +374,28 @@ MITE_COLD static void set_refresh()
         return;
     }
     u64 period_ns = (u64)(time_us_32() - first) * 1000 / FRAMES;
-    // how many refresh lines fit in an output frame at a given number of clocks per line
+    // how many refresh lines fit in an output frame at a line setting
     static constexpr u64 FRAME_NS = (u64)LCD_TIMING.frame_cycles * 1000000 / OUTPUT_CLOCK_KHZ;
-    auto frame_lines = [&](u32 clocks) {
-        return (u32)(FRAME_NS * DEFAULT_CLOCKS * (PANEL_LINES + 2 * MIN_PORCH) / (period_ns * clocks));
+    auto frame_lines = [&](u32 setting) {
+        return (u32)(FRAME_NS * line_clocks(SLOWEST) * (PANEL_LINES + 2 * MIN_PORCH) / (period_ns * line_clocks(setting)));
     };
-    u32 clocks = DEFAULT_CLOCKS;
-    while (clocks > 16 && frame_lines(clocks) < PANEL_LINES + MIN_PORCH + MIN_PORCH + PORCH_MARGIN) {
-        clocks--;
+    u32 setting = SLOWEST;
+    while (setting > 0 && frame_lines(setting) < PANEL_LINES + 2 * MIN_PORCH + PORCH_MARGIN) {
+        setting--;
     }
     // put the front porch mid-range, if the back porch can take the rest
-    s32 porches = clamp((s32)frame_lines(clocks) - (s32)PANEL_LINES, (s32)(2 * MIN_PORCH), (s32)(MAX_PORCH + MAX_PORCH / 2));
+    s32 porches = clamp((s32)frame_lines(setting) - (s32)PANEL_LINES, (s32)(2 * MIN_PORCH), (s32)(MAX_PORCH + MAX_PORCH / 2));
     o.back_porch = (u8)max((s32)MIN_PORCH, porches - (s32)(MAX_PORCH / 2));
     o.front_porch = (u8)(porches - o.back_porch);
     o.front_porch_sum = o.front_porch << 8;
     // The window ends where the last row goes out just before the next refresh reaches it. The refresh
-    // moves (lines / V_TOTAL) panel lines for each line of the output, and the sync comes 2 lines
-    // before row 0.
+    // moves (lines / V_TOTAL) panel lines for each line of the output until the sync.
     u32 lines = PANEL_LINES + porches;
     o.sync_target = (u16)(o.back_porch + PICTURE_TOP + NES_HEIGHT - 1 + lines * (V_TOTAL - NES_HEIGHT - SYNC_LINES) / V_TOTAL - SYNC_MARGIN);
-    frame_rate[1] = (u8)clocks;
-    send_command(CMD_FRAME_RATE, frame_rate, 2);
-    set_porches();
+    set_line_setting(setting);
+    set_panel_porches(o.back_porch, o.front_porch);
     o.synced = true;
-    MITE_LOGI("LCD refresh %u us, now %u clocks per line, porches %u + %u, sync at line %u", (uint)(period_ns / 1000), (uint)clocks, (uint)o.back_porch, (uint)o.front_porch, (uint)o.sync_target);
+    MITE_LOGI("LCD refresh %u us, now %u clocks per line, porches %u + %u, sync at line %u", (uint)(period_ns / 1000), (uint)line_clocks(setting), (uint)o.back_porch, (uint)o.front_porch, (uint)o.sync_target);
 }
 
 MITE_COLD static void start_signal()
@@ -411,7 +407,7 @@ MITE_COLD static void start_signal()
     set_line_color(SLOT_BLACK, 0);
 
     // Set up the SPI and its pins. The clock is prescaled once here, and each format divides it
-    // further. The clock and data out pins get fast edges.
+    // further. The clock and data out pins get fast edges, and the data in pin reads 0 if unwired.
     spi_inst_t* spi = spi_get_instance(LCD.spi);
     spi_init(spi, 1000000);
     spi_get_hw(spi)->cpsr = SPI_PRESCALE;
@@ -419,6 +415,7 @@ MITE_COLD static void start_signal()
     for (u32 gpio : {LCD.clock, LCD.out, LCD.in}) {
         gpio_set_function(gpio, GPIO_FUNC_SPI);
     }
+    gpio_pull_down(LCD.in);
     for (u32 gpio : {LCD.clock, LCD.out}) {
         gpio_set_slew_rate(gpio, GPIO_SLEW_RATE_FAST);
         gpio_set_drive_strength(gpio, GPIO_DRIVE_STRENGTH_8MA);
