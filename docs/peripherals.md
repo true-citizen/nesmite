@@ -39,8 +39,8 @@ two drivers reads their buttons and sticks (`GamepadState`):
 
 * **HID gamepads** (`gamepad_hid.cpp`). The driver finds the buttons and sticks in the gamepad's
   report descriptor, so any generic HID gamepad works, as do the DualShock 4 and the DualSense. It
-  assumes the buttons are numbered as on SNES-style gamepads, or on Sony's, so on other gamepads
-  some buttons may be in other places.
+  assumes the buttons are numbered as on SNES-style gamepads, or as on Sony or Microsoft ones (by
+  USB vendor), so on other gamepads some buttons may be in other places.
 * **Xbox gamepads** (`gamepad_xbox.cpp`). NESmite's own TinyUSB driver, modeled on `xpad` in Linux.
   It handles Xbox 360 and other XInput gamepads, and Xbox One and Series gamepads.
 
@@ -105,9 +105,11 @@ and can be plugged in and unplugged at any time. Two things get in the way on ot
 ## Bluetooth gamepads
 
 On boards with a CYW43439 wireless chip (`pico2_w` builds), Bluetooth Classic gamepads such as the
-DualShock 4 and the DualSense connect too. BTstack, from the SDK, runs the protocol
-(`bluetooth.cpp`), and the HID parser reads their reports (`hid_report.cpp`). The chip's firmware
-has its own flash area ([firmware.md](firmware.md#flash)).
+DualShock 4 and the DualSense connect too, as do Xbox One gamepads still on their Classic firmware
+(4.8, before 5.x moved them to Bluetooth LE). BTstack, from the SDK, runs the protocol
+(`bluetooth.cpp`), and the HID parser reads their reports (`hid_report.cpp`). On the Xbox 4.8
+firmware, View is a separate Back key, read as Select, and the Xbox button comes in another report,
+ignored. The chip firmware has its own flash area ([firmware.md](firmware.md#flash)).
 
 ### Pairing
 
@@ -123,6 +125,13 @@ They aren't kept in flash, which pico-bootLoader builds share with other program
 refuses the board's key is forgotten, so that it can pair again. A DualShock 4 that kept a key the
 board lost stalls pairing midway: the board starts over after a few seconds, and it paired after a
 few tries.
+
+An Xbox gamepad that reconnects asks for its HID channel before the link is encrypted. BTstack's
+default security mode 4 hangs up on that, so the board uses mode 2, which holds the request until
+encryption is up, and still requires it.
+
+A gamepad that goes out of range can reconnect only once the board drops its old link, which the
+board does after 5 s of silence instead of the Bluetooth default of 20 s.
 
 ### Cost on core 0
 

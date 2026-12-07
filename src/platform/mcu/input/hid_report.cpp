@@ -9,26 +9,31 @@ static constexpr u32 USAGE_JOYSTICK = 0x10004;
 static constexpr u32 USAGE_GAMEPAD = 0x10005;
 static constexpr u32 USAGE_HAT = 0x10039;
 static constexpr u32 USAGE_BUTTON = 0x90000; // + its number
+static constexpr u32 USAGE_BACK = 0xC0224; // AC Back, Select on some gamepads
 static constexpr u32 MAX_USAGES = 16;
 
 // Left X and Y, right X and Y
 static constexpr u32 STICK_USAGES[4] = {0x10030, 0x10031, 0x10032, 0x10035}; // X, Y, Z, Rz
 
 // The GamepadState buttons of HID buttons 1 to HID_BUTTONS, 0 for none
-static constexpr u32 HID_BUTTONS = 14;
+static constexpr u32 HID_BUTTONS = 15;
 static constexpr u32 SNES_BUTTON_MASKS[HID_BUTTONS] = {GAMEPAD_NORTH, GAMEPAD_EAST, GAMEPAD_SOUTH, GAMEPAD_WEST,
-    GAMEPAD_L1, GAMEPAD_R1, GAMEPAD_L2, GAMEPAD_R2, GAMEPAD_SELECT, GAMEPAD_START, GAMEPAD_L3, GAMEPAD_R3, GAMEPAD_HOME, 0};
+    GAMEPAD_L1, GAMEPAD_R1, GAMEPAD_L2, GAMEPAD_R2, GAMEPAD_SELECT, GAMEPAD_START, GAMEPAD_L3, GAMEPAD_R3, GAMEPAD_HOME};
 static constexpr u32 SONY_BUTTON_MASKS[HID_BUTTONS] = {GAMEPAD_WEST, GAMEPAD_SOUTH, GAMEPAD_EAST, GAMEPAD_NORTH,
     GAMEPAD_L1, GAMEPAD_R1, GAMEPAD_L2, GAMEPAD_R2, GAMEPAD_SELECT, GAMEPAD_START, GAMEPAD_L3, GAMEPAD_R3, GAMEPAD_HOME,
     GAMEPAD_TOUCH};
+// Over Bluetooth. View is button 11 on firmware 5.x, a Back key on 4.8.
+static constexpr u32 XBOX_BUTTON_MASKS[HID_BUTTONS] = {GAMEPAD_SOUTH, GAMEPAD_EAST, 0, GAMEPAD_WEST, GAMEPAD_NORTH, 0,
+    GAMEPAD_L1, GAMEPAD_R1, 0, 0, GAMEPAD_SELECT, GAMEPAD_START, GAMEPAD_HOME, GAMEPAD_L3, GAMEPAD_R3};
 
 // Read through a 32-bit window
 static constexpr u32 MAX_FIELD_BITS = 24;
 
-MITE_COLD bool hid_find_layout(const u8* desc, u32 length, bool sony, HidLayout& layout)
+MITE_COLD bool hid_find_layout(const u8* desc, u32 length, u16 vid, HidLayout& layout)
 {
     layout = {};
-    layout.button_masks = sony ? SONY_BUTTON_MASKS : SNES_BUTTON_MASKS;
+    layout.button_masks = vid == VENDOR_SONY ? SONY_BUTTON_MASKS : vid == VENDOR_MICROSOFT ? XBOX_BUTTON_MASKS
+                                                                                           : SNES_BUTTON_MASKS;
     bool found = false;
     u32 usage_page = 0;
     s32 logical_min = 0;
@@ -51,8 +56,15 @@ MITE_COLD bool hid_find_layout(const u8* desc, u32 length, bool sony, HidLayout&
         }
         return usage_min + n <= usage_max ? usage_min + n : 0;
     };
-    // Records a stick, the hat or the next button, unless already found
+    // Records a stick, the hat, the next button or Back, unless already found
     auto take = [&](u32 usage, u32 at) {
+        if (usage == USAGE_BACK) {
+            if (layout.back.size != 0 || report_size != 1) {
+                return false;
+            }
+            layout.back = {(u16)at, 1};
+            return true;
+        }
         HidAxis* axis = usage == USAGE_HAT ? &layout.hat : nullptr;
         for (u32 s = 0; s < 4; s++) {
             if (usage == STICK_USAGES[s]) {
@@ -198,7 +210,7 @@ bool hid_read_report(const HidLayout& layout, const u8* report, u32 length, Game
         return (s8)(((min(offset(axis), axis.range) * axis.scale) >> 16) - 128);
     };
 
-    u32 buttons = gamepad_buttons(read(layout.buttons), layout.button_masks);
+    u32 buttons = gamepad_buttons(read(layout.buttons), layout.button_masks) | (read(layout.back) != 0 ? GAMEPAD_SELECT : 0);
     if (layout.hat.field.size != 0) {
         // clockwise from up, 4 or 8 positions, others (usually past the maximum) centered
         static constexpr u32 HAT_DIRECTIONS[8] = {GAMEPAD_UP, GAMEPAD_UP | GAMEPAD_RIGHT, GAMEPAD_RIGHT,

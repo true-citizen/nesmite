@@ -22,6 +22,10 @@ void hid_drop(u32 slot);
 void xbox_drop(u32 slot);
 void bluetooth_drop(u32 slot);
 
+// USB vendor IDs, which Bluetooth gamepads give too
+inline constexpr u16 VENDOR_MICROSOFT = 0x045E;
+inline constexpr u16 VENDOR_SONY = 0x054C;
+
 // Not a USB address: a Bluetooth gamepad (bluetooth.hpp)
 inline constexpr u8 BLUETOOTH_ADDRESS = 0x80;
 

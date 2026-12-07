@@ -14,7 +14,6 @@
 
 namespace mite {
 
-static constexpr u16 VENDOR_SONY = 0x054C;
 static constexpr u16 VENDOR_ID_SOURCE_USB = 2; // in a Device ID record
 static constexpr u32 PAIRINGS = 8;
 // The chip is polled every 8 ms for connection traffic, and when the game latches the
@@ -255,7 +254,7 @@ MITE_COLD static void connect_gamepad(Connection& connection, u16 vid)
     u16 cid = connection.cid;
     HidLayout layout;
     if (!hid_find_layout(hid_descriptor_storage_get_descriptor_data(cid), hid_descriptor_storage_get_descriptor_len(cid),
-            vid == VENDOR_SONY, layout)) {
+            vid, layout)) {
         MITE_LOGW("Bluetooth device %s: Not a gamepad", bd_addr_to_str(connection.address));
         hid_host_disconnect(cid);
         return;
@@ -274,7 +273,7 @@ MITE_COLD static void connect_gamepad(Connection& connection, u16 vid)
         set_pairing(paired ? BLUETOOTH_PAIRING_PAIRED : BLUETOOTH_PAIRING_CONNECTED);
         gap_remote_name_request(connection.address, 0, 0);
         if (paired) {
-            MITE_LOGI("Paired Bluetooth gamepad %s, Sony: %s", bd_addr_to_str(connection.address), vid == VENDOR_SONY ? "yes" : "no");
+            MITE_LOGI("Paired Bluetooth gamepad %s, vendor %04X", bd_addr_to_str(connection.address), (uint)vid);
         }
     }
     write_pairings();
@@ -594,6 +593,12 @@ MITE_COLD void bluetooth_start(bool storage)
     hci_add_event_handler(&bt.hci_callback);
     // gamepads may use shorter keys than the BTstack default of 16 bytes
     gap_set_required_encryption_key_size(7);
+    // Xbox gamepads reconnect asking for their HID channel before encryption: hold it until then,
+    // instead of hanging up as mode 4 does
+    gap_set_security_mode(GAP_SECURITY_MODE_2);
+    // A gamepad that went out of range reconnects only once its old link is dropped: after 5 s of
+    // silence (in 0.625 ms slots), not the default 20 s
+    gap_set_link_supervision_timeout(8000);
     gap_ssp_set_auto_accept(false);
     gap_set_page_scan_type(PAGE_SCAN_MODE_INTERLACED); // connects faster
     gap_connectable_control(1);

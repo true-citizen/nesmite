@@ -36,7 +36,6 @@ static constexpr u8 GIP_POWER_ON[] = {0x05, 0x20, 0x00, 0x01, 0x00};
 // For gamepads used over Bluetooth before
 static constexpr u8 GIP_S_INIT[] = {0x05, 0x20, 0x00, 0x0F, 0x06};
 static constexpr u8 GIP_GUIDE_ACK[] = {0x01, 0x20, 0x00, 0x09, 0x00, GIP_GUIDE, 0x20, 0x02, 0, 0, 0, 0, 0};
-static constexpr u16 VENDOR_MICROSOFT = 0x045E;
 static constexpr u16 XBOXONE_S_PRODUCTS[] = {0x02EA, 0x0B00}; // One S, Elite Series 2
 
 struct XboxGamepad final

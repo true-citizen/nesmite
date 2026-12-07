@@ -7,8 +7,6 @@ namespace mite {
 
 // HID gamepads, through TinyUSB's HID driver
 
-static constexpr u16 VENDOR_SONY = 0x054C;
-
 struct HidGamepad final
 {
     HidLayout layout;
@@ -40,7 +38,7 @@ extern "C" MITE_EXPORT MITE_COLD void tuh_hid_mount_cb(u8 address, u8 instance, 
     u16 pid = 0;
     tuh_vid_pid_get(address, &vid, &pid);
     HidGamepad hid = {};
-    if (!hid_find_layout(desc, length, vid == VENDOR_SONY, hid.layout)) {
+    if (!hid_find_layout(desc, length, vid, hid.layout)) {
         MITE_LOGI("USB device %04X:%04X: Not a gamepad", vid, pid);
         return;
     }
