@@ -1,8 +1,9 @@
 #pragma once
 
-// BTstack, for HID gamepads over classic Bluetooth (bluetooth.cpp; pico_btstack_classic enables it):
-// static pools, no logging
+// BTstack, for HID gamepads over Classic Bluetooth and BLE (bluetooth.cpp; pico_btstack_classic and
+// pico_btstack_ble enable them): static pools, no logging
 
+#define ENABLE_LE_CENTRAL
 #define HAVE_EMBEDDED_TIME_MS
 #define ENABLE_PRINTF_HEXDUMP // needed by the SDK HCI dump, which isn't used
 
@@ -14,11 +15,16 @@
 #define MAX_NR_CONTROLLER_ACL_BUFFERS 3
 #define HCI_RESET_RESEND_TIMEOUT_MS   1000
 
-// Two gamepads and a third connecting, which drops the oldest, each with an L2CAP channel for control
-// and one for reports, and an SDP query for its report descriptor and vendor. The SDP server channel
-// for their queries, its service, and the two HID ones.
+// Two gamepads and a third connecting, which drops the oldest. Over Classic, each with an L2CAP channel
+// for control and one for reports, and an SDP query for its report descriptor and vendor; the SDP
+// server channel for their queries, its service, and the two HID ones. Over LE, each with a GATT
+// client, a HID service client and a Security Manager lookup.
 #define MAX_NR_HCI_CONNECTIONS      3
 #define MAX_NR_HID_HOST_CONNECTIONS 3
+#define MAX_NR_GATT_CLIENTS         3
+#define MAX_NR_HIDS_HOSTS           3
+#define MAX_NR_SM_LOOKUP_ENTRIES    3
+#define MAX_NR_WHITELIST_ENTRIES    8 // bonded gamepads that may connect (PAIRINGS)
 #define MAX_NR_L2CAP_SERVICES       3
 #define MAX_NR_L2CAP_CHANNELS       8
 #define MAX_ATTRIBUTE_VALUE_SIZE    512

@@ -222,8 +222,14 @@ if (bluetooth)
     endif ()
     math(EXPR wireless_firmware_base "0x10000000 + ${PICO_FLASH_SIZE_BYTES} - ${flash_reserved_end} - 0x40000"
         OUTPUT_FORMAT HEXADECIMAL)
+    # BLE HID host, without pico_btstack_ble servers and LE device DBs (bluetooth.cpp has its own)
     target_sources(mite_pico PRIVATE input/bluetooth.cpp input/cyw43_hci.cpp
         ${PICO_BTSTACK_PATH}/platform/embedded/btstack_run_loop_embedded.c
+        ${PICO_BTSTACK_PATH}/src/ble/att_dispatch.c ${PICO_BTSTACK_PATH}/src/ble/gatt_client.c
+        ${PICO_BTSTACK_PATH}/src/ble/gatt_service_client.c ${PICO_BTSTACK_PATH}/src/ble/sm.c
+        ${PICO_BTSTACK_PATH}/src/ble/gatt-service/hids_host.c
+        ${PICO_BTSTACK_PATH}/src/ble/gatt-service/device_information_service_client.c
+        ${PICO_BTSTACK_PATH}/src/hci_event_builder.c
         ${PICO_SDK_PATH}/src/rp2_common/pico_cyw43_driver/btstack_chipset_cyw43.c)
     target_include_directories(mite_pico PRIVATE input) # btstack_config.h
     target_compile_definitions(mite_pico PRIVATE MITE_WIRELESS_FIRMWARE_BASE=${wireless_firmware_base} CYW43_LWIP=0
@@ -232,7 +238,7 @@ if (bluetooth)
     set_source_files_properties(${PICO_SDK_PATH}/src/rp2_common/pico_cyw43_driver/cybt_shared_bus/cybt_shared_bus.c
         PROPERTIES COMPILE_OPTIONS "-include;${CMAKE_CURRENT_LIST_DIR}/input/cyw43_heap.h")
     target_link_libraries(mite_pico PRIVATE pico_cyw43_driver_headers cyw43_driver_picow pico_btstack_base
-        pico_btstack_classic pico_btstack_hci_transport_cyw43_headers pico_unique_id)
+        pico_btstack_ble_headers pico_btstack_classic pico_btstack_hci_transport_cyw43_headers pico_unique_id)
 else ()
     set(wireless_firmware_base 0x10000000) # nothing linked there
 endif ()

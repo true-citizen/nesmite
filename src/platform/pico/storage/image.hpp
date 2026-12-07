@@ -7,12 +7,12 @@
 namespace mite {
 
 // The flash, from its start (or after pico-bootLoader's 512 KiB, MITE_PICO_BOOTLOADER): the loader
-// (8 KiB, loader.cpp), the firmware's cold code (184 KiB, ld/code_in_flash/), the installed firmware
+// (8 KiB, loader.cpp), the cold code (248 KiB, ld/code_in_flash/), the installed firmware
 // (192 KiB), the ROM header DB (nes20_db.hpp, with room to grow), the FDS BIOS (fds.hpp), and up to
 // the end, the ROM cache (rom_cache.hpp). scripts/device.py mirrors the layout.
 inline constexpr u32 FLASH_START = XIP_BASE + MITE_FLASH_OFFSET;
 inline constexpr u32 COLD_TEXT_BASE = FLASH_START + 0x2000;
-inline constexpr u32 IMAGE_BASE = FLASH_START + 0x30000;
+inline constexpr u32 IMAGE_BASE = FLASH_START + 0x40000;
 inline constexpr u32 IMAGE_SIZE = 192 * 1024;
 inline constexpr u32 NES20_DB_BASE = IMAGE_BASE + IMAGE_SIZE;
 inline constexpr u32 NES20_DB_SIZE = 128 * 1024;

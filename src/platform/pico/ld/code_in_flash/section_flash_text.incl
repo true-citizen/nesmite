@@ -1,4 +1,4 @@
-/* Cold code runs from flash, at COLD_TEXT_BASE (image.hpp, 184 KiB from 8 KiB after MITE_FLASH_OFFSET):
+/* Cold code runs from flash, at COLD_TEXT_BASE (image.hpp, 248 KiB from 8 KiB after MITE_FLASH_OFFSET):
    scripts/device.py writes it there when it changed. The area starts with a magic word (mirrored by
    device.py), which marks it as the firmware's.
 
@@ -13,7 +13,7 @@
 
 MEMORY
 {
-    COLD_TEXT(rx) : ORIGIN = 0x10002000 + MITE_FLASH_OFFSET, LENGTH = 184K
+    COLD_TEXT(rx) : ORIGIN = 0x10002000 + MITE_FLASH_OFFSET, LENGTH = 248K
     MAPPER_SLOT(rwx) : ORIGIN = MAPPER_SLOT_END - 6K, LENGTH = 6K
     WIRELESS_FIRMWARE(r) : ORIGIN = MITE_WIRELESS_FIRMWARE_BASE, LENGTH = 256K
 }

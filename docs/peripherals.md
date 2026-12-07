@@ -104,12 +104,13 @@ and can be plugged in and unplugged at any time. Two things get in the way on ot
 
 ## Bluetooth gamepads
 
-On boards with a CYW43439 wireless chip (`pico2_w` builds), Bluetooth Classic gamepads such as the
-DualShock 4 and the DualSense connect too, as do Xbox One gamepads still on their Classic firmware
-(4.8, before 5.x moved them to Bluetooth LE). BTstack, from the SDK, runs the protocol
-(`bluetooth.cpp`), and the HID parser reads their reports (`hid_report.cpp`). On the Xbox 4.8
-firmware, View is a separate Back key, read as Select, and the Xbox button comes in another report,
-ignored. The chip firmware has its own flash area ([firmware.md](firmware.md#flash)).
+On boards with a CYW43439 wireless chip (`pico2_w` builds), Bluetooth gamepads connect too: over
+Bluetooth Classic, the DualShock 4, the DualSense and Xbox One gamepads on their firmware 4.8, and
+over Bluetooth LE (BLE), Xbox One gamepads on their later firmware (5.x). BTstack, from the SDK,
+runs the protocols (`bluetooth.cpp`), and the HID parser reads their reports (`hid_report.cpp`). On
+the Xbox 4.8 firmware, View is a separate Back key, read as Select, and the Xbox button comes in
+another report, ignored. The chip firmware has its own flash area
+([firmware.md](firmware.md#flash)).
 
 ### Pairing
 
@@ -120,11 +121,15 @@ Sony gamepads) and pairs it. Pairing over USB, as Sony consoles do, was dropped:
 in to charge it would unbind it. While the notice is open, a gamepad that knows the board may also
 pair by itself. At other times, new pairings are refused.
 
-The pairings are kept on the SD card ([storage.md](storage.md#files)), up to 8, the oldest replaced.
-They aren't kept in flash, which pico-bootLoader builds share with other programs. A gamepad that
-refuses the board's key is forgotten, so that it can pair again. A DualShock 4 that kept a key the
-board lost stalls pairing midway: the board starts over after a few seconds, and it paired after a
-few tries.
+Over BLE, the board pairs a gamepad that advertises being discoverable, which tells pairing mode
+from a gamepad turning on. It uses legacy pairing: LE Secure Connections would add elliptic-curve
+code, and the Xbox gamepad doesn't need it.
+
+The pairings are kept on the SD card ([storage.md](storage.md#files)), up to 8, the oldest replaced,
+BLE bonds included. They aren't kept in flash, which pico-bootLoader builds share with other
+programs. A gamepad that refuses the board's key is forgotten, so that it can pair again. A
+DualShock 4 that kept a key the board lost stalls pairing midway: the board starts over after a few
+seconds, and it paired after a few tries.
 
 An Xbox gamepad that reconnects asks for its HID channel before the link is encrypted. BTstack's
 default security mode 4 hangs up on that, so the board uses mode 2, which holds the request until
@@ -132,6 +137,10 @@ encryption is up, and still requires it.
 
 A gamepad that goes out of range can reconnect only once the board drops its old link, which the
 board does after 5 s of silence instead of the Bluetooth default of 20 s.
+
+A BLE gamepad reconnects by advertising: the radio connects to the paired ones on its own, from a
+whitelist. Its reports come once per connection interval, for which the board asks 7.5 ms, as the
+radio picks the longest allowed.
 
 ### Cost on core 0
 
