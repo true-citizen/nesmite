@@ -135,7 +135,10 @@ bring it to about 1%:
   also replaces the SDK interrupt and async context glue, so the bus never sleeps.
 * **No controller-to-host flow control**, which sent the chip a command for each packet received.
 * **Polls when they count:** when the game latches the controllers, and every 8 ms for the
-  connection traffic.
+  connection traffic. With nothing connected and no pairing under way, every 100 ms: a gamepad
+  connects up to that much later, and play loses almost nothing. A timer interrupt signals when a
+  poll is due, because reading the timer on every scanline (a slow peripheral access) cost more than
+  the idle polls themselves.
 
 
 ## NES gamepads

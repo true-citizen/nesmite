@@ -169,6 +169,10 @@ Setup, reset, save states and error paths (`.text.unlikely`, where `MITE_COLD` p
 flash. So do the host setup of TinyUSB and PIO-USB, FatFs, and the SDK setup calls, which
 `section_flash_text.incl` picks by name.
 
+The Bluetooth stack (BTstack and the CYW43 driver) runs from flash too, report handling included:
+with a gamepad streaming, the difference wasn't measurable. Only the code that runs on every poll
+stays in RAM, the SPI transfers and BTstack's run loop, because idle polls were slower from flash.
+
 The log messages' formats and the C++ code's string literals (about 3 KiB) are kept there too,
 because only setup and error paths read them. A linker check fails the build if it doesn't find
 them, which catches a renamed LTO object or GCC section. The C code's strings stay in SRAM, because

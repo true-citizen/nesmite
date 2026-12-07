@@ -67,6 +67,12 @@ SECTIONS
         *hardware_pio/pio.c.o*(.text.pio_add_program .text.pio_add_program_at_offset .text.pio_sm_init
             .text.pio_sm_set_consecutive_pindirs .text.pio_sm_claim)
         *hardware_timer/timer.c.o*(.text.timer_hardware_alarm_set_callback .text.timer_hardware_alarm_claim_unused)
+        /* Bluetooth: BTstack and the CYW43 driver, except the SPI transfers and the run loop, which
+           every poll runs (the chip firmware has its own area, above) */
+        EXCLUDE_FILE(*btstack_run_loop.c.o* *btstack_run_loop_embedded.c.o* *btstack_linked_list.c.o*)
+            */btstack/*(.text .text.* .rodata .rodata.*)
+        */cyw43-driver/*(.text .text.* .rodata .rodata.*)
+        EXCLUDE_FILE(*cyw43_bus_pio_spi.c.o*) */pico_cyw43_driver/*(.text .text.* .rodata .rodata.*)
         /* The SD card's, used only between frames: FatFs (with its tables), the SPI driver, and the
            string functions that only cold code calls */
         *ff.c.o*(.text .text.* .rodata .rodata.*)

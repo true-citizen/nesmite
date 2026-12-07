@@ -12,8 +12,8 @@ namespace mite {
 // storage, reads the pairings and allows pairing.
 void bluetooth_start(bool storage);
 
-// Hands the stack what the chip sent and runs its timers, every few ms, or at once on latch (the game
-// latches the controllers). Call it often, with gamepad_update().
+// Passes what the chip sent to the stack and runs its timers. gamepad_update() calls it when a poll is
+// due, and when the game latches the controllers.
 void bluetooth_update(bool latch);
 
 // Whether the wireless chip started

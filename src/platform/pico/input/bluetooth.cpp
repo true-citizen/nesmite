@@ -7,6 +7,7 @@
 #include <platform/pico/input/cyw43_hci.hpp>
 #include <btstack.h>
 #include <btstack_run_loop_embedded.h>
+#include <hardware/timer.h>
 #include <pico/time.h>
 #include <cstdio>
 #include <cstring>
@@ -17,9 +18,12 @@ static constexpr u16 VENDOR_SONY = 0x054C;
 static constexpr u16 VENDOR_ID_SOURCE_USB = 2; // in a Device ID record
 static constexpr u32 PAIRINGS = 8;
 // The chip is polled every 8 ms for connection traffic, and when the game latches the
-// controllers for the reports, but at most every 1 ms, as games may latch several times in a row
+// controllers for the reports, but at most every 1 ms, as games may latch several times in a row.
+// With nothing connected and no pairing under way, polls only wait for a gamepad to connect: every
+// 100 ms is enough, and play loses almost nothing.
 static constexpr u32 POLL_INTERVAL_US = 8000;
 static constexpr u32 LATCH_POLL_INTERVAL_US = 1000;
+static constexpr u32 IDLE_POLL_INTERVAL_US = 100'000;
 static constexpr u8 INQUIRY_DURATION = 8; // in 1.28 s units
 // A gamepad that kept a key for the board, which lost it, may stall pairing: pairing then starts over.
 // A DualShock 4 paired after a few such attempts, and not with 2 s ones. Pairing takes a few seconds.
@@ -71,6 +75,7 @@ struct Connection final
 static struct
 {
     bool working;
+    u8 links; // open HCI connections
     u32 last_poll_us;
     btstack_packet_callback_registration_t hci_callback;
     bd_addr_t address;
@@ -453,6 +458,9 @@ static void handle_packet(u8 type, u16, u8* packet, u16)
             bt.working = true;
         }
         break;
+    case BTSTACK_EVENT_NR_CONNECTIONS_CHANGED:
+        bt.links = btstack_event_nr_connections_changed_get_number_connections(packet);
+        break;
     case GAP_EVENT_INQUIRY_RESULT:
         handle_inquiry_result(packet);
         break;
@@ -530,6 +538,37 @@ static void handle_packet(u8 type, u16, u8* packet, u16)
     }
 }
 
+static u32 poll_interval(bool latch)
+{
+    return bt.links == 0 && !bt.pairing_wanted ? IDLE_POLL_INTERVAL_US : latch ? LATCH_POLL_INTERVAL_US
+                                                                               : POLL_INTERVAL_US;
+}
+
+static void wake(uint alarm)
+{
+    hardware_alarm_set_target(alarm, delayed_by_us(get_absolute_time(), poll_interval(false)));
+    gamepad_wake();
+}
+
+MITE_NEVER_INLINE void bluetooth_update(bool latch)
+{
+    u32 now = time_us_32();
+    if (!bt.working || now - bt.last_poll_us < poll_interval(latch)) {
+        return;
+    }
+    bt.last_poll_us = now;
+    cyw43_hci_poll();
+    // also when a packet was sent: BTstack sends the next after the run loop turns
+    btstack_run_loop_embedded_execute_once();
+    // the connection ending then fails the HID connection, and searching resumes
+    if (bt.pairing == BLUETOOTH_PAIRING_CONNECTING && bt.pairing_handle != HCI_CON_HANDLE_INVALID &&
+        now - bt.connecting_since_us > PAIRING_TIMEOUT_US) {
+        MITE_LOGI("Bluetooth device %s: Pairing again", bd_addr_to_str(bt.pairing_address));
+        gap_disconnect(bt.pairing_handle);
+        bt.pairing_handle = HCI_CON_HANDLE_INVALID;
+    }
+}
+
 MITE_COLD void bluetooth_start(bool storage)
 {
     u32 start = time_us_32();
@@ -575,30 +614,10 @@ MITE_COLD void bluetooth_start(bool storage)
         read_pairings();
     }
     MITE_LOGI("Bluetooth started in %u ms: %s", (uint)((time_us_32() - start) / 1000), bd_addr_to_str(bt.address));
-}
-
-// Kept out of bluetooth_update(), which runs on each scanline
-MITE_NEVER_INLINE static void poll(u32 now)
-{
-    bt.last_poll_us = now;
-    cyw43_hci_poll();
-    // also when a packet was sent: BTstack sends the next after the run loop turns
-    btstack_run_loop_embedded_execute_once();
-    // the connection ending then fails the HID connection, and searching resumes
-    if (bt.pairing == BLUETOOTH_PAIRING_CONNECTING && bt.pairing_handle != HCI_CON_HANDLE_INVALID &&
-        now - bt.connecting_since_us > PAIRING_TIMEOUT_US) {
-        MITE_LOGI("Bluetooth device %s: Pairing again", bd_addr_to_str(bt.pairing_address));
-        gap_disconnect(bt.pairing_handle);
-        bt.pairing_handle = HCI_CON_HANDLE_INVALID;
-    }
-}
-
-void bluetooth_update(bool latch)
-{
-    u32 now = time_us_32();
-    if (bt.working && now - bt.last_poll_us >= (latch ? LATCH_POLL_INTERVAL_US : POLL_INTERVAL_US)) {
-        poll(now);
-    }
+    // signals gamepad_update() when a poll is due, so scanlines don't have to read the slow timer
+    u32 alarm = (u32)hardware_alarm_claim_unused(true);
+    hardware_alarm_set_callback(alarm, wake);
+    hardware_alarm_force_irq(alarm);
 }
 
 MITE_COLD void bluetooth_drop(u32 slot)

@@ -39,6 +39,9 @@ void xbox_show_players();
 
 void gamepad_report(u32 slot, const GamepadState& state);
 
+// Makes the next gamepad_update() run the pending work of the drivers (safe in an IRQ)
+void gamepad_wake();
+
 // The GamepadState buttons of a report's button bits, masks[n] for bit n
 inline u32 gamepad_buttons(u32 bits, const u32* masks)
 {
