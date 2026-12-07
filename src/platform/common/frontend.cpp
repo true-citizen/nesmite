@@ -78,6 +78,9 @@ MITE_COLD bool Frontend::run_home(u8 buttons)
     if (action == HOME_RETURN_TO_BOOTLOADER) {
         return_to_bootloader();
     }
+    if (action == HOME_PAIR_BLUETOOTH || action == HOME_STOP_PAIRING) {
+        pair_bluetooth(action == HOME_PAIR_BLUETOOTH);
+    }
     if (action == HOME_OPEN_FOLDER || action == HOME_PARENT_FOLDER || action == HOME_LOAD_ENTRIES) {
         folder.browse(home, action);
     }

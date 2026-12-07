@@ -43,6 +43,21 @@ struct ImageHeader final
 };
 static_assert(sizeof(ImageHeader) == PAGE_SIZE);
 
+#if MITE_FEATURE_BLUETOOTH
+// The wireless chip firmware (cyw43_hci.cpp), in the 256 KiB below the SDK board flash end, or
+// below what another program keeps there (FLASH_RESERVED_END): a header page, written last, then the
+// firmware, linked there (ld/code_in_flash/). The ROM cache ends below it.
+inline constexpr u32 WIRELESS_FIRMWARE_BASE = MITE_WIRELESS_FIRMWARE_BASE;
+inline constexpr u32 WIRELESS_FIRMWARE_MAGIC = 0x46574D4E; // "NMWF"
+
+struct WirelessFirmwareHeader final
+{
+    u32 magic;
+    u32 size;
+    u32 crc; // CRC-32 of the firmware
+};
+#endif
+
 // In watchdog scratch[0], for the firmware the loader starts. device.py sets HOST_MAGIC before
 // starting it, for the firmware to wait for the host. Otherwise, the loader sets STANDALONE_MAGIC:
 // the firmware runs on its own.

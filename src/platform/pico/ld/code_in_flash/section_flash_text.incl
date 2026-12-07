@@ -15,9 +15,19 @@ MEMORY
 {
     COLD_TEXT(rx) : ORIGIN = 0x10002000 + MITE_FLASH_OFFSET, LENGTH = 184K
     MAPPER_SLOT(rwx) : ORIGIN = MAPPER_SLOT_END - 6K, LENGTH = 6K
+    WIRELESS_FIRMWARE(r) : ORIGIN = MITE_WIRELESS_FIRMWARE_BASE, LENGTH = 256K
 }
 SECTIONS
 {
+    /* The wireless chip firmware, in its own flash area (Bluetooth builds, storage/image.hpp), after
+       the header page that device.py writes */
+    .wireless_firmware (ORIGIN(WIRELESS_FIRMWARE) + 256) :
+    {
+        __wireless_firmware_start = .;
+        *cyw43_ll.c.o*(.rodata.wb43439A0_7_95_49_00_combined)
+        *cybt_shared_bus.c.o*(.rodata.cyw43_btfw_43439)
+        __wireless_firmware_end = .;
+    } > WIRELESS_FIRMWARE
     .cold_text :
     {
         LONG(0x54434D4E) /* "NMCT" */

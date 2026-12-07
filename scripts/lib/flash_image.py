@@ -37,6 +37,9 @@ FDS_BIOS_SIZE = 8192
 SECTOR = 4096
 PAGE = 256
 ROM_CACHE_BASE = FDS_BIOS_BASE + FDS_BIOS_SIZE
+# Bluetooth builds: the wireless chip firmware, linked into its flash area after a header page with its CRC
+WIRELESS_FIRMWARE_MAGIC = 0x46574D4E  # "NMWF"
+WIRELESS_FIRMWARE_HEADER = struct.Struct("<3I")  # magic size crc
 sectors_of = lambda size: (size + SECTOR - 1) // SECTOR  # flash sectors spanned
 
 
@@ -124,10 +127,22 @@ class Elf:
             fail(f"Symbol {name} not found in {self.path}")
         return self.symbols[name]
 
+    def wireless_firmware(self):
+        """(area address, header page, firmware) of the wireless chip firmware, None without Bluetooth"""
+        start, end = (self.symbols.get(f"__wireless_firmware_{s}", (0, 0))[0] for s in ("start", "end"))
+        if start == end:
+            return None
+        firmware = self.read(start, end - start)
+        header = WIRELESS_FIRMWARE_HEADER.pack(WIRELESS_FIRMWARE_MAGIC, len(firmware), zlib.crc32(firmware))
+        return start - PAGE, header.ljust(PAGE, b"\xff"), firmware
+
     def cold_text(self, base):
         """The firmware's flash area at base: cold code, then the mappers' code (copied to SRAM by the firmware)"""
         cold_text = bytearray()
+        wireless = self.wireless_firmware()
         for paddr, segment in self.flash_segments:
+            if wireless and paddr == wireless[0] + PAGE:
+                continue
             start = paddr - base
             if not 0 <= start <= start + len(segment) <= IMAGE_BASE - COLD_TEXT_BASE:
                 fail(f"Unexpected segment at {paddr:#x} in {self.path}")

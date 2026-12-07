@@ -14,6 +14,7 @@
 #include <platform/mcu/audio/audio_output.hpp>
 #include <platform/mcu/audio/audio_queue.hpp>
 #include <platform/mcu/audio/audio_stream.hpp>
+#include <platform/mcu/input/bluetooth.hpp>
 #include <platform/mcu/input/gamepad.hpp>
 #include <platform/mcu/storage/psram.hpp>
 #include <platform/mcu/storage/rom_cache.hpp>
@@ -97,6 +98,9 @@ struct BoardFrontend final : Frontend
 #if MITE_FEATURE_PICO_BOOTLOADER
     void return_to_bootloader() override;
 #endif
+#if MITE_FEATURE_BLUETOOTH
+    void pair_bluetooth(bool on) override;
+#endif
 
     bool standalone; // started at power-up, without the host
 };
@@ -158,12 +162,12 @@ static u16 controller_states()
     if (!app.gamepad) {
         return app.controller1_state;
     }
-    gamepad_update();
+    gamepad_update(true);
     u32 states = nes_gamepads_read();
-    for (u32 slot = 0; slot < GAMEPAD_SLOTS; slot++) {
-        if (gamepad_connected(slot)) {
-            u32 state = gamepad_controller_buttons(gamepad_state(slot), app.frame, app.stick_buttons[slot]);
-            states |= state << (8 * slot);
+    for (u32 player = 0; player < GAMEPAD_SLOTS; player++) {
+        if (gamepad_connected(player)) {
+            u32 state = gamepad_controller_buttons(gamepad_state(player), app.frame, app.stick_buttons[player]);
+            states |= state << (8 * player);
         }
     }
     return (u16)states;
@@ -229,7 +233,7 @@ static Scanline* begin_scanline(u8 y)
 {
     finish_scanline();
     if (app.gamepad) {
-        gamepad_update();
+        gamepad_update(false);
 #ifdef MITE_LIGHT_GUN_SENSOR_GPIO
         app.light_gun_seen |= !gpio_get(LIGHT_GUN_SENSOR_GPIO);
         app.light_gun_fired |= app.light_gun_frames != 0 && gpio_get(LIGHT_GUN_TRIGGER_GPIO);
@@ -427,6 +431,17 @@ MITE_COLD void BoardFrontend::change_resolution(Resolution resolution)
 }
 #endif
 
+#if MITE_FEATURE_BLUETOOTH
+MITE_COLD void BoardFrontend::pair_bluetooth(bool on)
+{
+    if (on) {
+        bluetooth_start_pairing();
+    } else {
+        bluetooth_stop_pairing();
+    }
+}
+#endif
+
 #if MITE_FEATURE_PICO_BOOTLOADER
 MITE_COLD void BoardFrontend::return_to_bootloader()
 {
@@ -585,7 +600,7 @@ static void run()
     }
     app.gamepad = (ctl.flags & FLAG_GAMEPAD) != 0;
     if (app.gamepad) {
-        gamepad_start();
+        gamepad_start(frontend.storage);
         nes_gamepads_start();
     }
     frontend.use_settings();
@@ -648,6 +663,11 @@ static void run()
     // A frame of Home, unless it starts a game
     auto run_home = [&]() MITE_COLD {
         select_audio_output();
+#if MITE_FEATURE_BLUETOOTH
+        static_assert((u32)BLUETOOTH_PAIRING_DISCONNECTED == PAIRING_DISCONNECTED);
+        frontend.home.bluetooth = {bluetooth_on(), frontend.storage, (PairingStep)bluetooth_pairing(), (u8)bluetooth_gamepad_count(),
+            bluetooth_pairing_name()};
+#endif
         if (!frontend.run_home((u8)controller_states())) {
             draw_home();
         }

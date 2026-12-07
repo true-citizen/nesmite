@@ -93,6 +93,9 @@ endif ()
 
 mite_board_definitions(board_definitions)
 
+# Bluetooth gamepads on boards with a CYW43439 wireless chip
+set(bluetooth ${PICO_CYW43_SUPPORTED})
+
 target_compile_definitions(mite_features INTERFACE
     MITE_FEATURE_CRT_SIMULATION=0
     MITE_FEATURE_COMPOSITE_VIDEO=$<STREQUAL:${MITE_VIDEO_OUTPUT},composite>
@@ -102,7 +105,8 @@ target_compile_definitions(mite_features INTERFACE
     # The RP2040's core 1 has no time to encode each line twice, dimmed
     MITE_FEATURE_DIMMED_SCANLINES=$<NOT:$<BOOL:${PICO_RP2040}>>
     MITE_FEATURE_HDMI_720P=$<BOOL:${hdmi_hstx}>
-    MITE_FEATURE_PICO_BOOTLOADER=$<BOOL:${MITE_PICO_BOOTLOADER}>)
+    MITE_FEATURE_PICO_BOOTLOADER=$<BOOL:${MITE_PICO_BOOTLOADER}>
+    MITE_FEATURE_BLUETOOTH=$<BOOL:${bluetooth}>)
 
 #
 # The firmware
@@ -120,6 +124,7 @@ add_executable(mite_pico
     ../mcu/audio/audio_queue.cpp
     ../mcu/audio/audio_stream.cpp
     ../mcu/input/gamepad_hid.cpp
+    ../mcu/input/hid_report.cpp
     ../mcu/input/gamepad_xbox.cpp
     ../mcu/storage/rom_cache.cpp
     ../mcu/storage/storage.cpp
@@ -207,6 +212,32 @@ endif ()
 # No libstdc++: its functions that throw (string_view::substr, array::at) drag in the exception
 # machinery and the demangler, even with -fno-exceptions. This makes them a link error.
 target_link_options(mite_pico PRIVATE -nostdlib++)
+# Bluetooth gamepads through BTstack and the SDK CYW43 driver, without its glue to the async context
+# and its transport, which input/cyw43_hci.cpp replaces. The chip firmware gets the 256 KiB below the
+# SDK board flash end, or below what another program keeps there (storage/image.hpp).
+if (bluetooth)
+    set(flash_reserved_end 0)
+    if (DEFINED MITE_FLASH_RESERVED_END)
+        set(flash_reserved_end ${MITE_FLASH_RESERVED_END})
+    endif ()
+    math(EXPR wireless_firmware_base "0x10000000 + ${PICO_FLASH_SIZE_BYTES} - ${flash_reserved_end} - 0x40000"
+        OUTPUT_FORMAT HEXADECIMAL)
+    target_sources(mite_pico PRIVATE input/bluetooth.cpp input/cyw43_hci.cpp
+        ${PICO_BTSTACK_PATH}/platform/embedded/btstack_run_loop_embedded.c
+        ${PICO_SDK_PATH}/src/rp2_common/pico_cyw43_driver/btstack_chipset_cyw43.c)
+    target_include_directories(mite_pico PRIVATE input) # btstack_config.h
+    target_compile_definitions(mite_pico PRIVATE MITE_WIRELESS_FIRMWARE_BASE=${wireless_firmware_base} CYW43_LWIP=0
+        CYW43_PIO_CLOCK_DIV_DYNAMIC=1)
+    # Downloading the Bluetooth firmware allocates, but the firmware has no heap
+    set_source_files_properties(${PICO_SDK_PATH}/src/rp2_common/pico_cyw43_driver/cybt_shared_bus/cybt_shared_bus.c
+        PROPERTIES COMPILE_OPTIONS "-include;${CMAKE_CURRENT_LIST_DIR}/input/cyw43_heap.h")
+    target_link_libraries(mite_pico PRIVATE pico_cyw43_driver_headers cyw43_driver_picow pico_btstack_base
+        pico_btstack_classic pico_btstack_hci_transport_cyw43_headers pico_unique_id)
+else ()
+    set(wireless_firmware_base 0x10000000) # nothing linked there
+endif ()
+pico_set_linker_script_var(mite_pico MITE_WIRELESS_FIRMWARE_BASE ${wireless_firmware_base})
+
 pico_enable_stdio_rtt(mite_pico 1)
 pico_enable_stdio_uart(mite_pico 0)
 pico_enable_stdio_usb(mite_pico 0)

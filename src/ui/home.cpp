@@ -147,6 +147,7 @@ static constexpr const char* QUICK_MENU_NOTICE[] = {"WHILE IN GAME, HOLD", TEXT_
 static constexpr const char* CONTINUE_HINT = TEXT_ICON_A " CONTINUE";
 // before a notice takes a button, so that a double press doesn't skip it
 static constexpr u32 NOTICE_READ_FRAMES = 60;
+static constexpr const char* PAIRING_NOTICE[] = {"FOR FIRST TIME PAIRING, HOLD", "SHARE + PS OR THE DEDICATED", "BUTTON ON YOUR CONTROLLER."};
 // before the resolution reverts
 static constexpr u32 KEEP_RESOLUTION_FRAMES = 600;
 
@@ -421,6 +422,13 @@ MITE_COLD HomeAction Home::update(u8 raw_buttons, Settings& settings)
 
     if (notice_ != NOTICE_NONE) {
         notice_frames_ = (u16)min(notice_frames_ + 1, 0xFFFF);
+        if (notice_ == NOTICE_BT_PAIRING) {
+            if (notice_frames_ <= NOTICE_READ_FRAMES || (pressed & BUTTON_B) == 0) {
+                return HOME_NONE;
+            }
+            notice_ = NOTICE_NONE;
+            return HOME_STOP_PAIRING;
+        }
         bool keep_resolution = notice_ == NOTICE_KEEP_RESOLUTION;
         // back to the one before, shown in the setting
         auto revert_resolution = [&] {
@@ -535,6 +543,11 @@ MITE_COLD HomeAction Home::update(u8 raw_buttons, Settings& settings)
     if (resolution_changed && (moved || (pressed & BUTTON_A) != 0)) {
         return try_resolution();
     }
+    if (settings_focus_ == SETTING_BT_PAIRING && (pressed & BUTTON_A) != 0 && bluetooth.pairing_offered()) {
+        notice_ = NOTICE_BT_PAIRING;
+        notice_frames_ = 0;
+        return HOME_PAIR_BLUETOOTH;
+    }
     return HOME_NONE;
 }
 
@@ -585,8 +598,8 @@ MITE_COLD void Home::draw_line(u32 y, u8* pixels, const Settings& settings) cons
         }
     };
 
-    auto centered = [&](u32 top, const char* text) {
-        c.text((WIDTH - CELL_WIDTH * text_cells(text)) / 2, top, text, RAMP_TEXT);
+    auto centered = [&](u32 top, const char* text, Ramp ramp = RAMP_TEXT) {
+        c.text((WIDTH - CELL_WIDTH * text_cells(text)) / 2, top, text, ramp);
     };
     if (notice_ == NOTICE_KEEP_RESOLUTION) {
         char countdown[24];
@@ -595,6 +608,32 @@ MITE_COLD void Home::draw_line(u32 y, u8* pixels, const Settings& settings) cons
         centered(top, "KEEP THIS RESOLUTION?");
         centered(top + 2 * CELL_HEIGHT, countdown);
         hints_row({}, TEXT_ICON_A " OK", TEXT_ICON_B " CANCEL");
+        return;
+    }
+    if (notice_ == NOTICE_BT_PAIRING) {
+        // the instructions and the status, as a block above the row of hints, between the devices a row
+        // above and the name of the gamepad that connected below
+        u32 top = (CONTENT_TOP + HINTS_SEPARATOR_TOP - CELL_HEIGHT * (u32)(std::size(PAIRING_NOTICE) + 2)) / 2;
+        char devices[40];
+        snprintf(devices, sizeof(devices), "%u BLUETOOTH DEVICE%s CONNECTED", (uint)bluetooth.connected, bluetooth.connected == 1 ? "" : "S");
+        centered(top - 2 * CELL_HEIGHT, devices);
+        for (const char* text : PAIRING_NOTICE) {
+            centered(top, text);
+            top += CELL_HEIGHT;
+        }
+        top += CELL_HEIGHT;
+        // off for a frame, until the frontend starts the search
+        static constexpr const char* STEPS[] = {"", "SEARCHING...", "PAIRING...", "PAIRED", "CONNECTED", "DISCONNECTED"};
+        static constexpr Ramp STEP_RAMPS[] = {RAMP_TEXT, RAMP_TEXT, RAMP_TEXT, RAMP_ACCENT, RAMP_ACCENT, RAMP_ERROR};
+        centered(top, STEPS[bluetooth.step], STEP_RAMPS[bluetooth.step]);
+        // a long name slides, a cell in from each side
+        static constexpr u32 NAME_ROW_WIDTH = HINTS_WIDTH - 2 * CELL_WIDTH;
+        std::string_view name = bluetooth.step >= PAIRING_PAIRED ? bluetooth.name : "";
+        u32 width = CELL_WIDTH * name_cells(name);
+        u32 excess = width - min(width, NAME_ROW_WIDTH);
+        c.name(excess != 0 ? PADDING + CELL_WIDTH : (WIDTH - width) / 2, top + CELL_HEIGHT, name, false, RAMP_TEXT, NAME_ROW_WIDTH,
+            excess != 0 ? slide_offset(notice_frames_, excess) : 0);
+        hints_row({}, nullptr, bluetooth.step >= PAIRING_PAIRED ? TEXT_ICON_B " CLOSE" : TEXT_ICON_B " CANCEL");
         return;
     }
     if (notice_ == NOTICE_QUICK_MENU) {
@@ -669,22 +708,29 @@ MITE_COLD void Home::draw_line(u32 y, u8* pixels, const Settings& settings) cons
             // written only on the lines that show it; a warned value stays red when focused, while the
             // label and arrows turn amber
             if (y - top < CELL_HEIGHT) {
-                Ramp ramp = i == focus ? RAMP_ACCENT : RAMP_TEXT;
-                char text[SETTING_TEXT_CAPACITY];
-                const char* value = setting_text(settings, i, text);
-                bool warn = i == SETTING_OVERCLOCK_LINES && settings.overclock_lines >= OVERCLOCK_WARN_LINES;
+                bool dimmed = i == SETTING_BT_PAIRING && !bluetooth.pairing_offered();
+                Ramp ramp = i == focus ? RAMP_ACCENT : (dimmed ? RAMP_DIM : RAMP_TEXT);
                 c.text(LABEL_X, top, entry.label, ramp);
-                c.text(VALUE_X, top, value, warn ? RAMP_ERROR : ramp);
-                if (i == focus) {
-                    c.glyph(VALUE_X - 2 * CELL_WIDTH, top, GLYPH_LARROW, ramp);
-                    c.glyph(VALUE_X + CELL_WIDTH * ((u32)strlen(value) + 1), top, GLYPH_RARROW, ramp);
+                if (!entry.action) {
+                    char text[SETTING_TEXT_CAPACITY];
+                    const char* value = setting_text(settings, i, text);
+                    bool warn = i == SETTING_OVERCLOCK_LINES && settings.overclock_lines >= OVERCLOCK_WARN_LINES;
+                    c.text(VALUE_X, top, value, warn ? RAMP_ERROR : ramp);
+                    if (i == focus) {
+                        c.glyph(VALUE_X - 2 * CELL_WIDTH, top, GLYPH_LARROW, ramp);
+                        c.glyph(VALUE_X + CELL_WIDTH * ((u32)strlen(value) + 1), top, GLYPH_RARROW, ramp);
+                    }
                 }
             }
             top += CELL_HEIGHT;
         }
         const SettingEntry& focused = SETTING_ENTRIES[focus];
-        for (u32 j = 0; j < focused.tip_lines; j++) {
-            c.hint(LABEL_X, CONTENT_BOTTOM - CELL_HEIGHT * (focused.tip_lines - j), focused.tip[j]);
+        if (focus == SETTING_BT_PAIRING && !bluetooth.pairing_offered()) {
+            c.hint(LABEL_X, CONTENT_BOTTOM - CELL_HEIGHT, bluetooth.on ? "NEEDS AN SD CARD." : "BLUETOOTH IS OFF.");
+        } else {
+            for (u32 j = 0; j < focused.tip_lines; j++) {
+                c.hint(LABEL_X, CONTENT_BOTTOM - CELL_HEIGHT * (focused.tip_lines - j), focused.tip[j]);
+            }
         }
         break;
     }

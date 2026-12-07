@@ -16,10 +16,13 @@ It depends on the display:
 * **HDMI** for modern TVs and monitors.
 * **Composite video** for CRT TVs. The sound then needs a circuit of its own: I2S or PWM.
 
-| Setup | Pico / Pico W | Pico 2 / Pico 2 W |
-| --- | --- | --- |
-| HDMI | `nesmite_pico_hdmi.uf2` | `nesmite_pico2_hdmi.uf2` |
-| Composite video | `nesmite_pico_composite.uf2` | `nesmite_pico2_composite.uf2` |
+| Setup | Pico / Pico W | Pico 2 | Pico 2 W |
+| --- | --- | --- | --- |
+| HDMI | `nesmite_pico_hdmi.uf2` | `nesmite_pico2_hdmi.uf2` | `nesmite_pico2_w_hdmi.uf2` |
+| Composite video | `nesmite_pico_composite.uf2` | `nesmite_pico2_composite.uf2` | `nesmite_pico2_w_composite.uf2` |
+
+The Pico 2 W files add Bluetooth gamepads, which pair from Home: Settings, then BT PAIRING. The Pico
+2 files also run on a Pico 2 W, without Bluetooth.
 
 
 ## Wiring

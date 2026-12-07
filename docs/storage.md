@@ -19,6 +19,7 @@ on the PC ([pc.md](pc.md#keys)):
 | `mite/settings.cfg` | The settings |
 | `mite/recent.txt` | The ROMs opened last from Home ([ui.md](ui.md#home-1)) |
 | `mite/bios/disksys.rom` | The Famicom Disk System's BIOS ([architecture.md](architecture.md#famicom-disk-system)) |
+| `mite/bt/<address>.mbp` | The Bluetooth pairings of a board, named after its radio address, as a card may move between boards ([peripherals.md](peripherals.md#pairing), `bluetooth.cpp`) |
 | `mite/store/<crc>/` | A game's saves: `quick_save.mss`, the menu slots `save1.mss` to `save8.mss`, and `battery.sav` |
 
 Files are rewritten in place, and opened only at the first write, so a save that fails before

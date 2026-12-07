@@ -1,4 +1,5 @@
 #include <base/log.hpp>
+#include <platform/mcu/input/bluetooth.hpp>
 #include <platform/mcu/input/gamepad_driver.hpp>
 #include <platform/pico/board.hpp>
 #include <pico/time.h>
@@ -33,6 +34,9 @@ struct Gamepad final
 };
 
 static Gamepad gamepads[GAMEPAD_SLOTS];
+// The slots of the players, in the order their gamepads connected
+static u8 players[GAMEPAD_SLOTS];
+static u32 player_count;
 static volatile bool events_pending; // set from the USB IRQ
 
 extern "C" MITE_EXPORT void tuh_event_hook_cb(u8, u32, bool)
@@ -55,7 +59,7 @@ static void pio_usb_frame(uint alarm)
 }
 #endif
 
-MITE_COLD void gamepad_start()
+MITE_COLD void gamepad_start([[maybe_unused]] bool storage)
 {
 #ifdef MITE_PIO_USB
 #ifdef MITE_PIO_USB_POWER_GPIO
@@ -70,6 +74,9 @@ MITE_COLD void gamepad_start()
     config.tx_ch = (u8)dma_claim_unused_channel(true); // kept: core 1 may be claiming channels too
     tuh_configure(ROOT_PORT, TUH_CFGID_RPI_PIO_USB_CONFIGURATION, &config);
 #endif
+#if MITE_FEATURE_BLUETOOTH
+    bluetooth_start(storage);
+#endif
     static const tusb_rhport_init_t init = {TUSB_ROLE_HOST, TUSB_SPEED_AUTO};
     tusb_init(ROOT_PORT, &init);
 #ifdef MITE_PIO_USB
@@ -79,12 +86,15 @@ MITE_COLD void gamepad_start()
 #endif
 }
 
-void gamepad_update()
+MITE_NEVER_INLINE void gamepad_update([[maybe_unused]] bool latch)
 {
     if (events_pending) {
         events_pending = false;
         tuh_task();
     }
+#if MITE_FEATURE_BLUETOOTH
+    bluetooth_update(latch);
+#endif
 }
 
 void gamepad_update_timers()
@@ -94,14 +104,24 @@ void gamepad_update_timers()
     }
 }
 
-bool gamepad_connected(u32 slot)
+bool gamepad_connected(u32 player)
 {
-    return gamepads[slot].address != 0;
+    return player < player_count;
 }
 
-const GamepadState& gamepad_state(u32 slot)
+const GamepadState& gamepad_state(u32 player)
 {
-    return gamepads[slot].state;
+    static constexpr GamepadState NONE = {};
+    return player < player_count ? gamepads[players[player]].state : NONE;
+}
+
+u32 gamepad_player(u32 slot)
+{
+    u32 player = 0;
+    while (player < player_count && players[player] != slot) {
+        player++;
+    }
+    return player;
 }
 
 // Some gamepads (081F:E401) stop sending reports after a bus reset while configured, until power
@@ -141,8 +161,30 @@ u32 gamepad_free_slot()
     return slot;
 }
 
+MITE_COLD u32 gamepad_claim_slot()
+{
+    u32 slot = gamepad_free_slot();
+    if (slot != GAMEPAD_SLOTS) {
+        return slot;
+    }
+    slot = players[0];
+    hid_drop(slot);
+    xbox_drop(slot);
+#if MITE_FEATURE_BLUETOOTH
+    bluetooth_drop(slot);
+#endif
+    gamepad_disconnect(slot);
+    return slot;
+}
+
 MITE_COLD void gamepad_connect(u32 slot, u8 address)
 {
+    gamepads[slot] = {address, {}};
+    players[player_count++] = (u8)slot;
+    if (address == BLUETOOTH_ADDRESS) {
+        MITE_LOGI("Bluetooth gamepad connected as player %u", (uint)player_count);
+        return;
+    }
 #ifdef MITE_PIO_USB
     pio_usb_host_set_poll_interval(address, POLL_INTERVAL_MS);
 #else
@@ -156,17 +198,26 @@ MITE_COLD void gamepad_connect(u32 slot, u8 address)
         }
     }
 #endif
-    gamepads[slot] = {address, {}};
     u16 vid = 0;
     u16 pid = 0;
     tuh_vid_pid_get(address, &vid, &pid);
-    MITE_LOGI("Gamepad %04X:%04X connected as player %u", vid, pid, (uint)slot + 1);
+    MITE_LOGI("Gamepad %04X:%04X connected as player %u", vid, pid, (uint)player_count);
 }
 
+// The players after it move up
 MITE_COLD void gamepad_disconnect(u32 slot)
 {
     gamepads[slot] = {};
-    MITE_LOGI("Player %u's gamepad disconnected", (uint)slot + 1);
+    u32 player = gamepad_player(slot);
+    MITE_LOGI("Gamepad of player %u disconnected", (uint)player + 1);
+    if (player == player_count) {
+        return;
+    }
+    player_count--;
+    for (u32 i = player; i < player_count; i++) {
+        players[i] = players[i + 1];
+    }
+    xbox_show_players();
 }
 
 void gamepad_report(u32 slot, const GamepadState& state)

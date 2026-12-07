@@ -14,7 +14,7 @@ see [device.md](device.md).
 | Raspberry Pi Pico | RP2040, 2 MiB | | Tested with composite video |
 | Adafruit Metro RP2350 | RP2350B, 16 MiB | SD slot | Tested with HDMI through Adafruit's DVI adapter |
 | Adafruit Feather RP2350 | RP2350A, 8 MiB | | Tested with HDMI through Adafruit's DVI adapter |
-| Raspberry Pi Pico 2 W | RP2350A, 4 MiB | | Tested occasionally, outside the regular runs |
+| Raspberry Pi Pico 2 W | RP2350A, 4 MiB | Bluetooth | Tested occasionally, outside the regular runs |
 | Raspberry Pi Pico W | RP2040, 2 MiB | | Tested occasionally, outside the regular runs |
 | Raspberry Pi Pico 2 | RP2350A, 4 MiB | | Untested |
 | Adafruit Feather RP2040 | RP2040, 8 MiB | | Untested |
@@ -26,7 +26,8 @@ see [device.md](device.md).
 
 * **The Raspberry Pi Pico boards** (Pico, Pico W, Pico 2, Pico 2 W) are wired alike. The Pico
   firmware also runs on a Pico W, and the Pico 2 firmware on a Pico 2 W, because the wireless chip
-  uses none of the firmware's GPIOs.
+  uses none of the firmware's GPIOs. `pico2_w` builds add Bluetooth gamepads
+  ([peripherals.md](peripherals.md#bluetooth-gamepads)).
 * **The PicoNES PCBs** come in three kinds. v2.x carries a Raspberry Pi Pico or Pico 2 and uses its
   firmware. Mini carries a Waveshare RP2040-Zero or RP2350-Zero. Micro carries a Waveshare
   RP2350-USB-A and takes USB gamepads only.

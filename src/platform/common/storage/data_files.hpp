@@ -18,6 +18,9 @@ inline constexpr const char* SETTINGS_PATH = "mite/settings.cfg"; // settings_to
 // couldn't be read or is of another format)
 IOResult read_settings(Settings& settings);
 
+// The Bluetooth pairings of a board, "<its Bluetooth address>.mbp" (bluetooth.cpp)
+inline constexpr const char* BLUETOOTH_PAIRINGS_DIR = "mite/bt";
+
 // The ROMs recently opened from Home's list (see RomFolder)
 inline constexpr const char* RECENT_PATH = "mite/recent.txt";
 

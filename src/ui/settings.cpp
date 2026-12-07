@@ -62,6 +62,7 @@ static constexpr const char* OVERCLOCK_IN_VBLANK_TIP[] = {"WHEN THE EXTRA LINES 
 static constexpr const char* AUDIO_OUTPUT_TIP[] = {"WHERE THE SOUND PLAYS."};
 static constexpr const char* VOLUME_TIP[] = {"AUDIO OUTPUT LEVEL"};
 static constexpr const char* FLIP_AB_TIP[] = {"FLIPS BUTTONS."};
+static constexpr const char* BT_PAIRING_TIP[] = {"PAIRS A BLUETOOTH GAMEPAD."};
 
 #define MITE_FIELD(field)                    .key = #field, .offset = offsetof(Settings, field), .size = sizeof(Settings::field)
 #define MITE_CHOICE(file_names, menu_labels) .max_value = std::size(menu_labels) - 1, .value_names = file_names, .value_labels = menu_labels
@@ -82,6 +83,7 @@ constexpr SettingEntry SETTING_ENTRIES[SETTING_COUNT] = {
     {MITE_BOARD_KEY("volume_i2s"), MITE_VOLUME(AUDIO_OUTPUT_I2S)},
     {MITE_BOARD_KEY("volume_pwm"), MITE_VOLUME(AUDIO_OUTPUT_PWM)},
     {MITE_FIELD(flip_ab), .label = "FLIP " TEXT_ICON_A " " TEXT_ICON_B, MITE_CHOICE(BOOL_NAMES, OFF_ON_LABELS), .heading = "CONTROLS", MITE_TIP(FLIP_AB_TIP)},
+    {.home_only = true, .action = true, .label = "BT PAIRING", MITE_TIP(BT_PAIRING_TIP)},
     {MITE_FIELD(sprite_limit), .home_only = true, .label = "SPRITE LIMIT", MITE_CHOICE(BOOL_NAMES, SPRITE_LIMIT_LABELS), .heading = "EMULATION", MITE_TIP(SPRITE_LIMIT_TIP)},
     {MITE_FIELD(overclock_lines), .home_only = true, .label = "OVERCLOCK LINES", .max_value = MAX_OVERCLOCK_LINES, MITE_TIP(OVERCLOCK_LINES_TIP)},
     {MITE_FIELD(overclock_in_vblank), .home_only = true, .label = "OVERCLOCK TIMING", MITE_CHOICE(BOOL_NAMES, TIMING_LABELS), MITE_TIP(OVERCLOCK_IN_VBLANK_TIP)},

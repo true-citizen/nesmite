@@ -87,14 +87,17 @@ static bool send(XboxGamepad& xbox, const u8 (&packet)[SIZE])
     return true;
 }
 
-// Finds the endpoints of the device's first Xbox interface, for the free slot (devices are
+// Finds the endpoints of the device's first Xbox interface, for the slot claimed (devices are
 // enumerated one at a time). Returns the length of its descriptors, 0 if not taken.
 MITE_COLD static u16 xbox_open(u8, u8 address, const tusb_desc_interface_t* itf, u16 length)
 {
     bool is360 = itf->bInterfaceSubClass == XBOX360_SUBCLASS && itf->bInterfaceProtocol == XBOX360_PROTOCOL;
     bool is_one = itf->bInterfaceSubClass == XBOXONE_SUBCLASS && itf->bInterfaceProtocol == XBOXONE_PROTOCOL;
-    u32 slot = gamepad_free_slot();
-    if (slot == GAMEPAD_SLOTS || xboxes[slot].in != 0 || itf->bInterfaceClass != TUSB_CLASS_VENDOR_SPECIFIC || !(is360 || is_one)) {
+    if (itf->bInterfaceClass != TUSB_CLASS_VENDOR_SPECIFIC || !(is360 || is_one)) {
+        return 0;
+    }
+    u32 slot = gamepad_claim_slot();
+    if (xboxes[slot].in != 0) {
         return 0;
     }
     XboxGamepad& xbox = xboxes[slot];
@@ -119,6 +122,22 @@ MITE_COLD static u16 xbox_open(u8, u8 address, const tusb_desc_interface_t* itf,
     xbox.address = address;
     xbox.one = is_one;
     return (u16)(desc - reinterpret_cast<const u8*>(itf));
+}
+
+// Lights the player on an Xbox 360 gamepad, flashing first when it connects
+MITE_COLD static void show_player(XboxGamepad& xbox, u32 slot, bool flash)
+{
+    const u8 led[] = {0x01, 0x03, (u8)((flash ? 0x02 : 0x06) + gamepad_player(slot))};
+    send(xbox, led);
+}
+
+MITE_COLD void xbox_show_players()
+{
+    for (u32 slot = 0; slot < GAMEPAD_SLOTS; slot++) {
+        if (xboxes[slot].connected && !xboxes[slot].one) {
+            show_player(xboxes[slot], slot, false);
+        }
+    }
 }
 
 // GAMEPAD_SLOTS if none
@@ -149,13 +168,12 @@ MITE_COLD static bool xbox_set_config(u8 address, u8 itf)
                     xbox.s_init_pending |= vid == VENDOR_MICROSOFT && pid == product;
                 }
                 send(xbox, GIP_POWER_ON);
-            } else {
-                // The player's light, after flashing
-                const u8 led[] = {0x01, 0x03, (u8)(0x02 + slot)};
-                send(xbox, led);
             }
             xbox.connected = true;
             gamepad_connect(slot, address);
+            if (!xbox.one) {
+                show_player(xbox, slot, true);
+            }
         } else {
             xbox = {};
             MITE_LOGW("USB device %04X:%04X: No reports", vid, pid);
@@ -215,6 +233,13 @@ static bool xbox_transferred(u8 address, u8 endpoint, xfer_result_t result, u32 
     }
     receive(xbox);
     return true;
+}
+
+MITE_COLD void xbox_drop(u32 slot)
+{
+    if (xboxes[slot].connected) {
+        xboxes[slot] = {}; // its transfers end ignored
+    }
 }
 
 // The device is unplugged, whether it became a gamepad or not

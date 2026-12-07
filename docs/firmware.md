@@ -95,6 +95,12 @@ installed firmware, the header database (with room to grow), the FDS BIOS, and t
 (`MITE_FLASH_RESERVED_END` in the board file). A build for pico-bootLoader starts this layout after
 that program's 512 KiB ([boards.md](boards.md#pico-bootloader)).
 
+**Wireless chip firmware.** On boards with Bluetooth, the chip firmware, which its driver loads at
+startup, is linked into the 256 KiB below the SDK board flash end, or below what another program
+keeps there, and the ROM cache ends below it. `device.py` and the UF2 write it after a header page
+with its CRC, which the firmware checks before starting the chip (`storage/image.hpp`,
+`cyw43_hci.cpp`).
+
 **Size.** The firmware asks the flash chip for its size at startup, so a board with a larger chip
 than its SDK board's can use all of it. The firmware reads the last byte of the JEDEC ID, trusts
 values from 1 MiB up, and uses at most the 16 MiB that XIP reaches. Otherwise it falls back to the
@@ -245,9 +251,9 @@ loader sets the standalone marker, and the firmware starts in Home with the stan
 ### UF2
 
 The `mite_uf2` target (`scripts/make_uf2.py`) makes `mite.uf2`, for boards without a probe. It holds
-what `install` writes: the loader, the cold code, the image and the header database. The bootrom
-writes it to flash when the file is copied to the board's USB drive. The ROM cache and the FDS BIOS
-stay as they are.
+what `install` writes: the loader, the cold code, the image, the header database and, on boards with
+Bluetooth, the wireless chip firmware. The bootrom writes it to flash when the file is copied to the
+board's USB drive. The ROM cache and the FDS BIOS stay as they are.
 
 The bootrom writes in file order, so the image's header page isn't last. But the header holds the
 CRCs of the rest, so an interrupted copy leaves an image that the loader refuses.

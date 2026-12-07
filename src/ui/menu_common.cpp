@@ -18,6 +18,9 @@ MITE_COLD static bool setting_hidden(const Settings& settings, u32 setting)
     if (setting == SETTING_RESOLUTION) {
         return !MITE_FEATURE_HDMI_720P;
     }
+    if (setting == SETTING_BT_PAIRING) {
+        return !MITE_FEATURE_BLUETOOTH;
+    }
     if (setting == SETTING_AUDIO_OUTPUT) {
         return (AUDIO_OUTPUTS_OFFERED & (AUDIO_OUTPUTS_OFFERED - 1)) == 0; // one at most
     }

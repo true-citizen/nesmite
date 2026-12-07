@@ -38,6 +38,9 @@ def main():
     offset, loader, cold_text, header, data = installed_firmware(elf, loader_elf)
     parts = [(FLASH_BASE + offset, loader), (COLD_TEXT_BASE + offset, cold_text), (IMAGE_BASE + offset, header + data),
              (NES20_DB_BASE + offset, nes20_db_image())]
+    if wireless := elf.wireless_firmware():
+        addr, header, firmware = wireless
+        parts.append((addr, header + firmware))
     # In whole sectors: the RP2040's bootrom erases a sector at each 16th block of the file, the one that
     # block goes to, so each sector's pages must be 16 blocks of their own.
     parts = [(addr, part.ljust(sectors_of(len(part)) * SECTOR, b"\xff")) for addr, part in parts]

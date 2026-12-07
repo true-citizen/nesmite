@@ -198,11 +198,15 @@ MITE_COLD u32 rom_cache_start()
     return ROM_CACHE_BASE;
 }
 
-// Up to the flash's end, but for what another program keeps there
+// Up to the end of flash, below what another program keeps there and the wireless chip firmware
 MITE_COLD u32 rom_cache_end()
 {
     static_assert(FLASH_RESERVED_END % SECTOR_SIZE == 0);
-    return max(ROM_CACHE_BASE, XIP_BASE + flash_size - FLASH_RESERVED_END);
+    u32 end = XIP_BASE + flash_size - FLASH_RESERVED_END;
+#if MITE_FEATURE_BLUETOOTH
+    end = min(end, WIRELESS_FIRMWARE_BASE);
+#endif
+    return max(ROM_CACHE_BASE, end);
 }
 
 void __no_inline_not_in_flash_func(flash_erase)(u32 addr, u32 size)

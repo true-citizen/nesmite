@@ -167,6 +167,7 @@ cycles. To add regions, raise `PROFILE_REGIONS`.
 
 ### Sampling
 
-For an overview of a whole frame without touching the firmware, `run --sample` reads core 0's PC
-between polls and prints the functions it was found in, by share. The M33 reports it while running,
-and the other cores are halted for each sample, which their cycle counts leave out.
+For an overview of a whole frame without touching the firmware, `run --sample` (or `play --sample`)
+reads the PC of core 0 between polls and prints the functions it was found in, by share. The M33
+reports it while running, and the other cores are halted for each sample, which their cycle counts
+leave out.

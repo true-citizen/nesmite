@@ -17,12 +17,12 @@ if [ "$1" = -v ] || [ "$1" = --verbose ]; then
 fi
 
 # Between them, they build every video and audio output (HDMI from the PIO and from the HSTX), the USB
-# gamepads on both USB ports, all three cores, and RISC-V checks that the mappers' code fits its slot
+# gamepads on both USB ports, the Bluetooth gamepads, all three cores, and RISC-V checks that the mapper code fits its slot
 # where it is largest.
 builds="${*:-debug release checked
     waveshare_rp2040_pizero_hdmi_piousb waveshare_rp2350_pizero_hdmi
     waveshare_rp2350_pizero_riscv_hdmi waveshare_rp2350_pizero_riscv_composite pico_composite
-    pico2_hdmi adafruit_metro_rp2350_hdmi}"
+    pico2_w_hdmi adafruit_metro_rp2350_hdmi}"
 
 logs=$(mktemp -d)
 trap 'rm -rf "$logs"' EXIT

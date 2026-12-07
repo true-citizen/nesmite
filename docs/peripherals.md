@@ -1,16 +1,16 @@
 # Peripherals on the board
 
-What plugs into the board to play: up to two USB gamepads, two NES gamepads, and the
-[light gun](#light-gun) on port 2. A player's NES gamepad and USB gamepad act as one controller.
-Their wiring is in the setup pages
+What plugs into the board to play: up to two USB or [Bluetooth](#bluetooth-gamepads) gamepads, two
+NES gamepads, and the [light gun](#light-gun) on port 2. A player's NES gamepad and USB or Bluetooth
+gamepad act as one controller. Their wiring is in the setup pages
 ([PiZero](setup/waveshare_pizero.md#nes-controllers-and-light-gun),
 [Pico](setup/raspberry_pi_pico.md#nes-controllers-and-light-gun),
 [Feather](setup/adafruit_feather.md#nes-controllers-and-light-gun),
 [Metro](setup/adafruit_metro.md#nes-controllers-and-light-gun),
 [Fruit Jam](setup/adafruit_fruit_jam.md#nes-controllers-and-light-gun)).
 
-The USB gamepad drivers are in `src/platform/mcu/input/`. The code for the board's USB port and NES
-gamepad GPIOs is in `src/platform/pico/input/`. The mapping to NES buttons
+The USB gamepad drivers are in `src/platform/mcu/input/`. The code for the board's USB port,
+Bluetooth and NES gamepad GPIOs is in `src/platform/pico/input/`. The mapping to NES buttons
 (`gamepad_controller_buttons()`) and the Start shortcuts are shared with the PC, in
 `src/platform/common/input/`.
 
@@ -22,13 +22,20 @@ The left stick works like the D-pad. On controller 1, Select+Start opens the qui
 held with a direction quick saves, quick loads or changes the speed ([ui.md](ui.md#shortcuts)).
 
 
+## Players
+
+USB and Bluetooth gamepads are numbered in the order they connected, and when one disconnects, those
+after it move up, so a gamepad left alone is always player 1. With both players taken, a new
+gamepad, once known to be one, drops that of player 1: the newest wins, so a gamepad just picked up
+always plays. A dropped Bluetooth gamepad is disconnected, a USB one ignored until plugged in again.
+
+
 ## USB gamepads
 
 The TinyUSB library runs as a USB host, either on the chip's own USB port or on the
 [PIO-USB port](#pio-usb-port). On the PiZero boards, the chip's own port is the one labeled USB, and
-the power then goes into the one labeled PIO-USB. Gamepads plug in directly or through a hub. Each
-gamepad takes the lowest free slot, which sets its player, and keeps it until it's unplugged. One of
-two drivers reads its buttons and sticks (`GamepadState`):
+the power then goes into the one labeled PIO-USB. Gamepads plug in directly or through a hub. One of
+two drivers reads their buttons and sticks (`GamepadState`):
 
 * **HID gamepads** (`gamepad_hid.cpp`). The driver finds the buttons and sticks in the gamepad's
   report descriptor, so any generic HID gamepad works, as do the DualShock 4 and the DualSense. It
@@ -93,6 +100,42 @@ and can be plugged in and unplugged at any time. Two things get in the way on ot
   ports have 5.1 kΩ pull-downs on their CC lines, which tell the hub that it's plugged into a
   device, so it never switches on. Replacing them with 56 kΩ pull-ups to 5 V fixes it. Hubs with a
   USB-A plug ignore CC and work.
+
+
+## Bluetooth gamepads
+
+On boards with a CYW43439 wireless chip (`pico2_w` builds), Bluetooth Classic gamepads such as the
+DualShock 4 and the DualSense connect too. BTstack, from the SDK, runs the protocol
+(`bluetooth.cpp`), and the HID parser reads their reports (`hid_report.cpp`). The chip's firmware
+has its own flash area ([firmware.md](firmware.md#flash)).
+
+### Pairing
+
+A gamepad bonds with one host at a time, so pairing it with the board unbinds it from its console.
+Pairing therefore happens only when the player asks, from BT PAIRING in Home
+([ui.md](ui.md#home-1)), over the air: the board finds the gamepad held in pairing mode (Share+PS on
+Sony gamepads) and pairs it. Pairing over USB, as Sony consoles do, was dropped: plugging a gamepad
+in to charge it would unbind it. While the notice is open, a gamepad that knows the board may also
+pair by itself. At other times, new pairings are refused.
+
+The pairings are kept on the SD card ([storage.md](storage.md#files)), up to 8, the oldest replaced.
+They aren't kept in flash, which pico-bootLoader builds share with other programs. A gamepad that
+refuses the board's key is forgotten, so that it can pair again. A DualShock 4 that kept a key the
+board lost stalls pairing midway: the board starts over after a few seconds, and it paired after a
+few tries.
+
+### Cost on core 0
+
+Through the SDK driver, each report took about 80 small SPI transfers with the chip, and its bus
+sleep stalled core 0 for milliseconds: in all, about a third of the time on core 0. Three changes
+bring it to about 1%:
+
+* **A transport of our own** (`cyw43_hci.cpp`) reads all the packets waiting at once, and keeps the
+  chip's address window on its buffers, where the SDK moved it away and back around each access. It
+  also replaces the SDK interrupt and async context glue, so the bus never sleeps.
+* **No controller-to-host flow control**, which sent the chip a command for each packet received.
+* **Polls when they count:** when the game latches the controllers, and every 8 ms for the
+  connection traffic.
 
 
 ## NES gamepads

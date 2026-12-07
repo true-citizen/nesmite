@@ -19,6 +19,34 @@ enum HomeAction : u8
     HOME_PARENT_FOLDER, // B, in a folder with a parent (RomList::has_parent())
     HOME_RETURN_TO_BOOTLOADER, // B at the root, back to pico-bootLoader's menu (MITE_FEATURE_PICO_BOOTLOADER)
     HOME_LOAD_ENTRIES, // the view moved past the entries loaded: load Home::wanted_first() on
+    HOME_PAIR_BLUETOOTH, // the pairing notice opened: search for a gamepad to pair (MITE_FEATURE_BLUETOOTH)
+    HOME_STOP_PAIRING, // it closed
+};
+
+// As BluetoothPairing (bluetooth.hpp): from PAIRING_PAIRED on, about the gamepad that connected
+enum PairingStep : u8
+{
+    PAIRING_OFF,
+    PAIRING_SEARCHING,
+    PAIRING_CONNECTING,
+    PAIRING_PAIRED,
+    PAIRING_CONNECTED, // paired before
+    PAIRING_DISCONNECTED,
+};
+
+// Bluetooth as Home shows it (MITE_FEATURE_BLUETOOTH), from the frontend before each update
+struct BluetoothStatus final
+{
+    bool on = false; // the wireless chip started
+    bool storage = false; // the pairings can be kept
+    PairingStep step = PAIRING_OFF;
+    u8 connected = 0; // gamepads
+    const char* name = ""; // the gamepad that connected, once known
+
+    bool pairing_offered() const
+    {
+        return on && storage;
+    }
 };
 
 // The kinds of entries in Home's list, in its order
@@ -74,6 +102,7 @@ public:
     // notice in place of the tab asks whether to keep it: until A (HOME_SAVE_SETTINGS), or B or a few
     // seconds, which change it back.
     Resolution output_resolution = RESOLUTION_480P;
+    BluetoothStatus bluetooth;
 
     // The ROMs tab first, the focus kept from before (on the game just quit), without a message
     void open(const RomList& roms);
@@ -128,6 +157,7 @@ private:
         NOTICE_NONE,
         NOTICE_QUICK_MENU, // before the first game: how to open the quick menu
         NOTICE_KEEP_RESOLUTION,
+        NOTICE_BT_PAIRING, // until B
     };
 
     const RomList* roms_ = nullptr;

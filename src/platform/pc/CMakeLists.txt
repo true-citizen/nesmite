@@ -9,7 +9,8 @@ target_compile_definitions(mite_features INTERFACE
     MITE_FEATURE_AUDIO_PWM=0
     MITE_FEATURE_DIMMED_SCANLINES=1
     MITE_FEATURE_HDMI_720P=0
-    MITE_FEATURE_PICO_BOOTLOADER=0)
+    MITE_FEATURE_PICO_BOOTLOADER=0
+    MITE_FEATURE_BLUETOOTH=0)
 
 # Shared by both programs. Objects, not a static library: the core calls back into it.
 add_library(mite_pc OBJECT

@@ -212,6 +212,16 @@ def write_header_last(ocd, addr, size, header, rest):
     program(ocd, addr, header)
 
 
+def write_wireless_firmware(ocd, elf):
+    """Writes the wireless chip firmware to its flash area (Bluetooth builds), unless its header is there."""
+    if wireless := elf.wireless_firmware():
+        addr, header, firmware = wireless
+        if ocd.read_bytes(addr, PAGE) != header:
+            size = sectors_of(PAGE + len(firmware)) * SECTOR
+            print(f"Writing the wireless chip firmware to flash at {addr:#x} ({size // SECTOR} sectors)")
+            write_header_last(ocd, addr, size, header, firmware)
+
+
 def write_rom(ocd, rom, addr, extent, seq):
     """Writes a cache entry where the firmware reserved it."""
     print(f"Writing ROM to flash at {addr:#x} ({extent // SECTOR} sectors)")
@@ -357,6 +367,7 @@ def boot(ocd, elf, loader_elf, standalone=False, force=False):
             program(ocd, COLD_TEXT_BASE, cold_text)
         program(ocd, IMAGE_BASE + PAGE, data)
         program(ocd, IMAGE_BASE, header)
+    write_wireless_firmware(ocd, elf)
     ocd.write32(WATCHDOG_SCRATCH0[elf.chip], [0 if standalone else HOST_MAGIC])
     ocd.cmd("reset run")
     return written
@@ -551,6 +562,8 @@ def run_firmware(args, elf, control, rtt, rom_header, inputs, from_state, probe,
         if args.play:
             late, unfinished = ocd.read32(field("late_lines"), 2)
             print(f"{late} late lines, {unfinished} unfinished")
+            if pcs:
+                print_samples(elf, pcs)
             return
 
         r = dict(zip(CONTROL_FIELDS, ocd.read32(control, len(CONTROL_FIELDS))))
@@ -666,6 +679,7 @@ def main():
         parser.add_argument("--720p", dest="hdmi_720p", action="store_true", help="send HDMI at 1280x720 (HDMI from the RP2350's HSTX)")
         parser.add_argument("--from-state", metavar="PATH", help="start from a save state")
         parser.add_argument("--to-state", metavar="PATH", help=to_state_help)
+        parser.add_argument("--sample", action="store_true", help="sample the PC of core 0 between polls, and print where it was")
 
     run = sub.add_parser("run", help="run a ROM, or Home without one")
     add_build_options(run, "boot")
@@ -684,14 +698,13 @@ def main():
     run.add_argument("--capture", nargs=2, metavar=("FRAME", "PNG"), help="capture a frame (counted from 0)")
     run.add_argument("--rewrite-rom", action="store_true", help="write the ROM to flash even if present")
     run.add_argument("--sd", action="store_true", help="use the SD card's settings and saves, as play does")
-    run.add_argument("--sample", action="store_true", help="sample core 0's PC between polls, and print where it was")
     run.set_defaults(play=False)
     play = sub.add_parser("play", help="play a ROM, or Home without one, with the USB and NES gamepads, on the video output")
     add_build_options(play, "boot")
     play.add_argument("rom", metavar="ROM", nargs="?")
     add_play_options(play, "save the state where play stopped")
     play.set_defaults(play=True, frames=0xFFFFFFFF, input=None, clock=None, voltage=None, live=True, speed=1, verify=False,
-                      capture=None, rewrite_rom=False, sd=True, sample=False)
+                      capture=None, rewrite_rom=False, sd=True)
     install = sub.add_parser("install", help="install the firmware in flash, to start at power-up, and start it")
     add_build_options(install, "install")
     install.add_argument("--overwrite", action="store_true", help="write over flash that holds something else")
@@ -712,7 +725,7 @@ def main():
         args.live = True
     if args.command in ("run", "play") and not args.rom and (args.verify or args.from_state or args.to_state or args.rewrite_rom):
         parser.error("--verify, --from-state, --to-state and --rewrite-rom need a ROM")
-    if args.command == "run" and args.sample and (args.capture or args.from_state or args.to_state):
+    if args.command in ("run", "play") and args.sample and (args.capture or args.from_state or args.to_state):
         parser.error("--sample doesn't work with --capture, --from-state or --to-state: their transfers pause the firmware")
     if args.command == "run" and args.sd and args.verify:
         parser.error("--verify compares with the default settings, not the SD card's")

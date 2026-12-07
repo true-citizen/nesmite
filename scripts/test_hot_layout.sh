@@ -10,9 +10,9 @@
 case "$1" in -h | --help) sed -n '2,/^[^#]/s/^# \{0,1\}//p' "$0"; exit 0 ;; esac
 
 cd "$(dirname "$0")/.." || exit 1
-BUILDS="waveshare_rp2040_pizero_hdmi_piousb waveshare_rp2350_pizero_hdmi waveshare_rp2350_pizero_riscv_hdmi"
+BUILDS="waveshare_rp2040_pizero_hdmi_piousb pico2_w_hdmi waveshare_rp2350_pizero_riscv_hdmi"
 SHIFTS="20 68"
-HOT='cpu_steps|emu_detail::|draw_scanline|plan_background|scanline_load|begin_scanline|finish_scanline|ppu_tick|ppu_mem|catch_up|handle_dma|handle_events|mix_samples|record_|dmc_advance|frame_tick|apu_mem|palette_decoder_fill|palette_decoder_transform|pack_scanline|frontend_get_scanline|scanline_loop|encode_audio|audio_output_feed'
+HOT='cpu_steps|emu_detail::|draw_scanline|plan_background|scanline_load|begin_scanline|finish_scanline|ppu_tick|ppu_mem|catch_up|handle_dma|handle_events|mix_samples|record_|dmc_advance|frame_tick|apu_mem|palette_decoder_fill|palette_decoder_transform|pack_scanline|frontend_get_scanline|scanline_loop|encode_audio|audio_output_feed|gamepad_update|bluetooth_update'
 ELF=mite_pico.elf
 
 tmp=$(mktemp -d)

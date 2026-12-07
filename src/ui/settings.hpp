@@ -141,6 +141,7 @@ enum SettingId : u8
     SETTING_VOLUME_I2S,
     SETTING_VOLUME_PWM,
     SETTING_FLIP_AB,
+    SETTING_BT_PAIRING, // an action: pairs a Bluetooth gamepad (MITE_FEATURE_BLUETOOTH)
     SETTING_SPRITE_LIMIT,
     SETTING_OVERCLOCK_LINES,
     SETTING_OVERCLOCK_IN_VBLANK,
@@ -157,6 +158,7 @@ struct SettingEntry final
     u8 size;
     bool home_only; // not in the quick menu
     bool previewable; // the quick menu's tip offers a look at the game
+    bool action; // A opens it: no field, no value
     const char* label; // none for a setting the menus don't show
     u16 max_value;
     const char* const* value_names; // in the file

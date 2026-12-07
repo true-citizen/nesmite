@@ -88,7 +88,11 @@ the buttons' hints, or a message until a button is pressed: progress in gray, er
   leaving the tab. On the boards with HDMI from the HSTX, Resolution switches between 640x480 and
   1280x720 on A or once it loses the focus ([hdmi_output.md](hdmi_output.md#720p)). A notice in
   place of the tab then asks whether to keep it, and the resolution goes back after 10 seconds or on
-  B, with the setting focused.
+  B, with the setting focused. On the boards with Bluetooth, BT PAIRING under Controls opens a
+  notice that pairs a gamepad ([peripherals.md](peripherals.md#pairing)). It shows how many
+  Bluetooth gamepads are connected, how to put one in pairing mode, and the progress, ending on the
+  name of the gamepad that paired or connected, and in red if it then disconnects. It stays until B,
+  which cancels a search. Without a card, the entry is dimmed: pairings need one.
 * **About** shows the logo, the version (`project()` in the top `CMakeLists.txt`, bumped before each
   release), the copyright and a disclaimer. On the board, a line below the version names the chip
   and says whether the firmware runs on the RISC-V cores, uses PIO-USB, or found a PSRAM chip.
