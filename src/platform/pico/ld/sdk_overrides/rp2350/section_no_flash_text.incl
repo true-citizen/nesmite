@@ -1,0 +1,32 @@
+/* section_no_flash_text.incl from the SDK (pico_standard_link), without the Bluetooth stack, which
+   sdk_bluetooth.incl places after it */
+
+SECTIONS
+{
+    .text : {
+        __logical_binary_start = .;
+        KEEP (*(.vectors))
+        KEEP (*(.binary_info_header))
+        __binary_info_header_end = .;
+        KEEP (*(.embedded_block))
+        __embedded_block_end = .;
+        __reset_start = .;
+        KEEP (*(.reset))
+        __reset_end = .;
+        *(EXCLUDE_FILE(*/btstack/* */cyw43-driver/* */pico_cyw43_driver/*) .text*)
+        . = ALIGN(4);
+        *(.init)
+        *(.fini)
+        *crtbegin.o(.ctors)
+        *crtbegin?.o(.ctors)
+        *(EXCLUDE_FILE(*crtend?.o *crtend.o) .ctors)
+        *(SORT(.ctors.*))
+        *(.ctors)
+        *crtbegin.o(.dtors)
+        *crtbegin?.o(.dtors)
+        *(EXCLUDE_FILE(*crtend?.o *crtend.o) .dtors)
+        *(SORT(.dtors.*))
+        *(.dtors)
+        *(.eh_frame*)
+    } > RAM
+}

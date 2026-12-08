@@ -1,5 +1,6 @@
-/* The Bluetooth stack (BTstack and the CYW43 driver, from the SDK), listed before .text to take it
-   from there: it runs from flash, except what runs on every poll (the run loop, the SPI transfers). */
+/* The Bluetooth stack (BTstack and the CYW43 driver, from the SDK), after .text, which leaves it out.
+   Most of it runs from flash. What runs per poll (the run loop, the SPI transfers) or per report
+   stays in RAM. Only the RP2350 includes it: on the RP2040, the .text of the SDK keeps the stack. */
 
 MEMORY
 {
@@ -16,6 +17,37 @@ SECTIONS
         *cybt_shared_bus.c.o*(.rodata.cyw43_btfw_43439)
         __wireless_firmware_end = .;
     } > WIRELESS_FIRMWARE
+    .text_bluetooth :
+    {
+        *btstack_run_loop.c.o*(.text .text.*)
+        *btstack_run_loop_embedded.c.o*(.text .text.*)
+        *btstack_linked_list.c.o*(.text .text.*)
+        *cyw43_bus_pio_spi.c.o*(.text .text.*)
+        /* The small functions that each report calls from many places, found by tracing a build
+           compiled with -finstrument-functions. The large ones gain nothing measurable in RAM. */
+        */btstack/src/hci.c.o*(.text.hci_connection_for_handle .text.hci_is_le_connection_type
+            .text.hci_transport_can_send_prepared_packet_now .text.hci_can_send_prepared_acl_packet_now
+            .text.hci_number_free_acl_slots_for_handle .text.hci_connections_get_iterator
+            .text.hci_can_send_acl_packet_now
+            .text.hci_number_free_acl_slots_for_connection_type .text.hci_emit_acl_packet .text.gap_bonded
+            .text.gap_encryption_key_size .text.hci_connection_timestamp .text.hci_classic_supported
+            .text.hci_can_send_command_packet_now)
+        */btstack/src/l2cap.c.o*(.text.l2cap_can_send_fixed_channel_packet_now
+            .text.l2cap_channel_item_by_cid)
+        */btstack/src/ble/att_dispatch.c.o*(.text.att_packet_handler
+            .text.att_dispatch_client_can_send_now)
+        */btstack/src/ble/gatt_client.c.o*(.text.setup_characteristic_value_packet
+            .text.gatt_client_provide_context_for_handle .text.gatt_client_accept_server_message
+            .text.report_gatt_characteristic_value_change .text.gatt_client_get_context_for_handle)
+        */gatt-service/hids_host.c.o*(.text.hids_host_setup_report_event_with_report_id
+            .text.hids_get_client_for_con_handle .text.hids_host_handle_notification_event)
+        */btstack/src/ble/sm.c.o*(.text.sm_get_connection_for_handle
+            .text.gap_reconnect_security_setup_active)
+        */btstack/src/classic/hid_host.c.o*(.text.hid_host_get_connection_for_l2cap_cid)
+        */btstack/src/btstack_util.c.o*(.text.little_endian_read_16 .text.little_endian_store_16
+            .text.btstack_time_delta)
+        */btstack/src/hci_dump.c.o*(.text.hci_dump_packet)
+    } > RAM
     .cold_text_bluetooth :
     {
         EXCLUDE_FILE(*btstack_run_loop.c.o* *btstack_run_loop_embedded.c.o* *btstack_linked_list.c.o*)
