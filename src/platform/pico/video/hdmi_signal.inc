@@ -150,7 +150,7 @@ struct AudioParity final
     u8 lo[256];
     u8 hi[256];
 };
-static constinit const AudioParity __scratch_x("hdmi_tables") AUDIO_PARITY = [] {
+static constinit const AudioParity __attribute__((section(".audio_slot.hdmi_tables"))) AUDIO_PARITY = [] {
     AudioParity parity = {};
     for (u32 x = 0; x < 256; x++) {
         u32 flags = (std::popcount(x) & 1) ? 0x88 : 0;

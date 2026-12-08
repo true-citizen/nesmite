@@ -32,36 +32,41 @@ namespace mite {
 
 AudioOutputState MITE_OUTPUT_BSS audio_output;
 
-// The feeds of I2S and PWM in flash, and their slot in scratch X (section_extra_post_scratch.incl)
-extern "C" byte __audio_feed_slot[];
+// The code of each output in flash, and the slot in scratch X where the one playing runs
+// (section_extra_post_scratch.incl)
+extern "C" byte __audio_slot[];
+#if MITE_FEATURE_AUDIO_HDMI
+extern "C" const byte __load_start_audio_slot_hdmi[], __load_stop_audio_slot_hdmi[];
+#endif
 #if MITE_FEATURE_AUDIO_I2S
-extern "C" const byte __load_start_audio_feed_i2s[], __load_stop_audio_feed_i2s[];
+extern "C" const byte __load_start_audio_slot_i2s[], __load_stop_audio_slot_i2s[];
 #endif
 #if MITE_FEATURE_AUDIO_PWM
-extern "C" const byte __load_start_audio_feed_pwm[], __load_stop_audio_feed_pwm[];
+extern "C" const byte __load_start_audio_slot_pwm[], __load_stop_audio_slot_pwm[];
 #endif
 
 // Only the output playing holds its hardware and GPIOs, so the I2S clocks and PWM can share pins.
 MITE_COLD bool audio_output_select(AudioOutput output)
 {
     auto& a = audio_output;
-    AudioOutput playing = a.playing.load(std::memory_order_relaxed);
-    if (output == playing) {
+    auto path = (AudioPath)(output + 1);
+    AudioPath playing = a.playing.load(std::memory_order_relaxed);
+    if (path == playing) {
 #if MITE_FEATURE_AUDIO_I2S && defined(MITE_TLV320_GPIOS)
-        if (playing == AUDIO_OUTPUT_I2S) {
+        if (playing == AUDIO_PATH_I2S) {
             tlv320_check_headphones();
         }
 #endif
         return true;
     }
 #if MITE_FEATURE_AUDIO_PWM
-    if (playing == AUDIO_OUTPUT_PWM) {
+    if (playing == AUDIO_PATH_PWM) {
         pwm_ramp_down();
     }
 #endif
-    // HDMI while switching, as it has no hardware. A line IRQ may still be feeding I2S or PWM.
-    a.playing.store(AUDIO_OUTPUT_HDMI);
-    if (playing != AUDIO_OUTPUT_HDMI) {
+    // None while switching: a line IRQ may still be running the code in the slot
+    a.playing.store(AUDIO_PATH_NONE);
+    if (playing != AUDIO_PATH_NONE) {
         u32 line = output_line_count();
         while (output_line_count() - line < 2) {
             __wfe();
@@ -69,12 +74,12 @@ MITE_COLD bool audio_output_select(AudioOutput output)
     }
     switch (playing) {
 #if MITE_FEATURE_AUDIO_I2S
-    case AUDIO_OUTPUT_I2S:
+    case AUDIO_PATH_I2S:
         i2s_stop();
         break;
 #endif
 #if MITE_FEATURE_AUDIO_PWM
-    case AUDIO_OUTPUT_PWM:
+    case AUDIO_PATH_PWM:
         pwm_stop();
         break;
 #endif
@@ -82,24 +87,29 @@ MITE_COLD bool audio_output_select(AudioOutput output)
         break;
     }
     bool started = true;
-#if MITE_FEATURE_AUDIO_I2S || MITE_FEATURE_AUDIO_PWM
-    // Only the output playing has its feed in RAM
-    auto load_feed = [](const byte* start, const byte* stop) {
-        memcpy(__audio_feed_slot, start, stop - start);
+#if MITE_FEATURE_AUDIO_HDMI || MITE_FEATURE_AUDIO_I2S || MITE_FEATURE_AUDIO_PWM
+    // Only the output playing has its code in RAM
+    auto load = [](const byte* start, const byte* stop) {
+        memcpy(__audio_slot, start, stop - start);
         __dsb();
         __isb();
     };
 #endif
-    switch (output) {
+    switch (path) {
+#if MITE_FEATURE_AUDIO_HDMI
+    case AUDIO_PATH_HDMI:
+        load(__load_start_audio_slot_hdmi, __load_stop_audio_slot_hdmi);
+        break;
+#endif
 #if MITE_FEATURE_AUDIO_I2S
-    case AUDIO_OUTPUT_I2S:
-        load_feed(__load_start_audio_feed_i2s, __load_stop_audio_feed_i2s);
+    case AUDIO_PATH_I2S:
+        load(__load_start_audio_slot_i2s, __load_stop_audio_slot_i2s);
         started = i2s_start();
         break;
 #endif
 #if MITE_FEATURE_AUDIO_PWM
-    case AUDIO_OUTPUT_PWM:
-        load_feed(__load_start_audio_feed_pwm, __load_stop_audio_feed_pwm);
+    case AUDIO_PATH_PWM:
+        load(__load_start_audio_slot_pwm, __load_stop_audio_slot_pwm);
         pwm_start();
         break;
 #endif
@@ -108,12 +118,12 @@ MITE_COLD bool audio_output_select(AudioOutput output)
     }
 #if MITE_FEATURE_AUDIO_I2S
     // With its data low, a DAC clocked by PWM on shared pins plays silence.
-    if (output != AUDIO_OUTPUT_I2S) {
+    if (path != AUDIO_PATH_I2S) {
         gpio_init(I2S_DATA_GPIO);
         gpio_set_dir(I2S_DATA_GPIO, GPIO_OUT);
     }
 #endif
-    a.playing.store(output, std::memory_order_release);
+    a.playing.store(path, std::memory_order_release);
     return started;
 }
 
@@ -121,12 +131,12 @@ void MITE_NEVER_INLINE __scratch_x("audio") audio_output_feed()
 {
     switch (audio_output.playing.load(std::memory_order_relaxed)) {
 #if MITE_FEATURE_AUDIO_I2S
-    case AUDIO_OUTPUT_I2S:
+    case AUDIO_PATH_I2S:
         i2s_feed();
         break;
 #endif
 #if MITE_FEATURE_AUDIO_PWM
-    case AUDIO_OUTPUT_PWM:
+    case AUDIO_PATH_PWM:
         pwm_feed();
         break;
 #endif
@@ -138,7 +148,7 @@ void MITE_NEVER_INLINE __scratch_x("audio") audio_output_feed()
 MITE_COLD void audio_output_hold()
 {
 #if MITE_FEATURE_AUDIO_I2S
-    if (audio_output.playing.load(std::memory_order_relaxed) == AUDIO_OUTPUT_I2S) {
+    if (audio_output.playing.load(std::memory_order_relaxed) == AUDIO_PATH_I2S) {
         i2s_hold();
     }
 #endif
@@ -148,12 +158,12 @@ MITE_COLD void audio_output_timing_changed()
 {
     switch (audio_output.playing.load(std::memory_order_relaxed)) {
 #if MITE_FEATURE_AUDIO_I2S
-    case AUDIO_OUTPUT_I2S:
+    case AUDIO_PATH_I2S:
         i2s_set_rate();
         break;
 #endif
 #if MITE_FEATURE_AUDIO_PWM
-    case AUDIO_OUTPUT_PWM:
+    case AUDIO_PATH_PWM:
         pwm_set_rate();
         break;
 #endif

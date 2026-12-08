@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Checks that the core 1 code (in .scratch_x and the audio feed slot) only branches within it.
+"""Checks that the core 1 code (in .scratch_x and the audio slot) only branches within it.
 
 A call into core 0's banks (e.g. a memset or a division GCC emitted, through the SDK wrappers)
 contends with core 0, and can make the output lines late. The linker's NOCROSSREFS misses the
@@ -11,7 +11,7 @@ import re
 import subprocess
 import sys
 
-SECTIONS = re.compile(r"\.scratch_x$|\.audio_feed_")
+SECTIONS = re.compile(r"\.scratch_x$|\.audio_slot_")
 HEADER_RE = re.compile(r"^\s*\d+\s+(\S+)\s+([0-9a-f]+)\s+([0-9a-f]+)\s")  # name, size, address
 SYMBOL_RE = re.compile(r"^([0-9a-f]+) .{6}F (\S+)\t([0-9a-f]+) (.+)$")  # functions
 # a direct branch (ARM b*, cbz, cbnz; RISC-V b*, j, jal, call, tail) and its target

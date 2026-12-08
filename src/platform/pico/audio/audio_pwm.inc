@@ -126,7 +126,7 @@ MITE_COLD static void pwm_stop()
 }
 
 // Fills the words up to the one the DMA reads next, a sample's at a time.
-static void MITE_NEVER_INLINE __attribute__((section(".audio_feed.pwm"))) pwm_feed()
+static void MITE_NEVER_INLINE __attribute__((section(".audio_slot.pwm"))) pwm_feed()
 {
     auto& a = pwm;
     auto& q = audio_queue;

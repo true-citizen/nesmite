@@ -86,7 +86,7 @@ MITE_COLD static void i2s_hold()
 }
 
 // Its FIFO holds 8 samples, over 2 of composite's lines.
-static void MITE_NEVER_INLINE __attribute__((section(".audio_feed.i2s"))) i2s_feed()
+static void MITE_NEVER_INLINE __attribute__((section(".audio_slot.i2s"))) i2s_feed()
 {
     auto& a = i2s;
     auto& q = audio_queue;

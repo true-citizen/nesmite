@@ -1,13 +1,14 @@
-/* The SDK leaves this file empty, for projects: the I2S and PWM feeds, core 1 code, are stored
-   with the cold code (mite_cold_text.incl) and share a slot in scratch X, where audio_output_select()
-   copies the one that plays. */
+/* The SDK leaves this file empty, for projects: the code that core 1 runs for each audio output is
+   stored with the cold code (mite_cold_text.incl), and the outputs share a slot in scratch X, where
+   audio_output_select() copies the code of the one that plays. */
 
-__audio_feed_slot = ALIGN(__scratch_x_end__, 16);
+__audio_slot = ALIGN(__scratch_x_end__, 16);
 SECTIONS
 {
-    OVERLAY __audio_feed_slot : NOCROSSREFS
+    OVERLAY __audio_slot : NOCROSSREFS
     {
-        .audio_feed_i2s { *(.audio_feed.i2s) }
-        .audio_feed_pwm { *(.audio_feed.pwm) }
+        .audio_slot_hdmi { *(.audio_slot.hdmi .audio_slot.hdmi_tables) }
+        .audio_slot_i2s { *(.audio_slot.i2s) }
+        .audio_slot_pwm { *(.audio_slot.pwm) }
     } > SCRATCH_X AT > COLD_TEXT
 }

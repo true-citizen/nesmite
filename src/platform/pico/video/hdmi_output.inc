@@ -52,7 +52,7 @@ MITE_COLD static void encode_island(Packet& packet, u32 vsync, IslandSymbols& is
 
 // The next line's samples, from the queue, into the island of their packet. After it has run dry,
 // until it's back at the target, the last sample is repeated (still in the slot before the next).
-static void MITE_NEVER_INLINE __scratch_x("hdmi") encode_audio(IslandSymbols& island)
+static void MITE_NEVER_INLINE __attribute__((section(".audio_slot.hdmi"))) encode_audio(IslandSymbols& island)
 {
     auto& o = output;
     auto& q = audio_queue;
@@ -137,7 +137,7 @@ MITE_ALWAYS_INLINE static void start_next_line(auto point)
     } else if (o.audio_due >= SAMPLES_PER_PACKET * m.v_total) {
         island = o.audio_frame == 0 ? ISLAND_AUDIO_FIRST : ISLAND_AUDIO;
     }
-    // no audio packets while I2S or PWM plays
+    // no audio packets unless HDMI plays the sound
     bool audio = hdmi_audio_playing();
     island = !audio && island < ISLAND_NULL ? ISLAND_NULL : island;
     o.audio_due = audio ? o.audio_due : 0;
