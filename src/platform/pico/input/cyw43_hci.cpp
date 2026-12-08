@@ -76,52 +76,58 @@ static void read_chip(u32 address, u8* data, u32 size)
 
 void cyw43_hci_poll()
 {
-    u32 offsets[4]; // host to Bluetooth (write, read), Bluetooth to host (write, read)
-    read_chip(hci.ram_base + RING_OFFSETS, reinterpret_cast<u8*>(offsets), sizeof(offsets));
-    u32 start = offsets[3];
-    u32 available = (offsets[2] - start) & (RING_SIZE - 1);
-    u32 size = min(available, RX_CAPACITY);
-    if (size < HEADER_SIZE) {
-        return;
-    }
-    u8* data = &hci.rx[PRE_BUFFER_SIZE];
-    for (u32 done = 0; done < size;) {
-        u32 at = (start + done) & (RING_SIZE - 1);
-        u32 n = min(min(size - done, (u32)CYW43_BUS_MAX_BLOCK_SIZE), RING_SIZE - at);
-        read_chip(hci.ram_base + BT_TO_HOST_RING + at, &data[done], n);
-        done += n;
-    }
-    auto length_at = [&](u32 at) {
-        return data[at] | data[at + 1] << 8 | data[at + 2] << 16;
-    };
-    u32 used = 0; // the complete packets
-    while (used + HEADER_SIZE <= size && used + HEADER_SIZE + ((length_at(used) + 3) & ~3u) <= size) {
-        used += HEADER_SIZE + ((length_at(used) + 3) & ~3u);
-    }
-    // The first packet is incomplete or too large for the buffer. One too large is skipped once it has
-    // fully arrived.
-    if (used == 0) {
-        u32 packet = HEADER_SIZE + ((length_at(0) + 3) & ~3u);
-        if (packet <= RX_CAPACITY || (packet > available && packet < RING_SIZE)) {
+    // Until the ring has no complete packet left, a buffer at a time
+    for (;;) {
+        u32 offsets[4]; // host to Bluetooth (write, read), Bluetooth to host (write, read)
+        read_chip(hci.ram_base + RING_OFFSETS, reinterpret_cast<u8*>(offsets), sizeof(offsets));
+        u32 start = offsets[3];
+        u32 available = (offsets[2] - start) & (RING_SIZE - 1);
+        u32 size = min(available, RX_CAPACITY);
+        if (size < HEADER_SIZE) {
             return;
         }
-        MITE_LOGW("Bluetooth: dropped a packet of %u bytes", (uint)length_at(0));
-        used = min(packet, available); // the whole ring if the length is corrupt
-    }
-    // The ring space back first, as handling a packet may send one. The chip is told only after a
-    // quarter of the ring, as that moves the window away and back: it may not see the space before.
-    u32 end = (start + used) & (RING_SIZE - 1);
-    cyw43_write_reg_u32(&chip(), BACKPLANE_FUNCTION, window(hci.ram_base + RING_OFFSETS + 12), end);
-    if (((end - hci.signaled) & (RING_SIZE - 1)) >= RING_SIZE / 4) {
-        hci.signaled = end;
-        cybt_toggle_bt_intr();
-    }
-    for (u32 at = 0; at + HEADER_SIZE <= used;) {
-        u32 length = length_at(at);
-        if (length <= HCI_INCOMING_PACKET_BUFFER_SIZE) {
-            hci.handler(data[at + 3], &data[at + HEADER_SIZE], (u16)length);
+        u8* data = &hci.rx[PRE_BUFFER_SIZE];
+        for (u32 done = 0; done < size;) {
+            u32 at = (start + done) & (RING_SIZE - 1);
+            u32 n = min(min(size - done, (u32)CYW43_BUS_MAX_BLOCK_SIZE), RING_SIZE - at);
+            read_chip(hci.ram_base + BT_TO_HOST_RING + at, &data[done], n);
+            done += n;
         }
-        at += HEADER_SIZE + ((length + 3) & ~3u);
+        auto length_at = [&](u32 at) {
+            return data[at] | data[at + 1] << 8 | data[at + 2] << 16;
+        };
+        u32 used = 0; // the complete packets
+        while (used + HEADER_SIZE <= size && used + HEADER_SIZE + ((length_at(used) + 3) & ~3u) <= size) {
+            used += HEADER_SIZE + ((length_at(used) + 3) & ~3u);
+        }
+        // The first packet is incomplete or too large for the buffer. One too large is skipped once it has
+        // fully arrived.
+        if (used == 0) {
+            u32 packet = HEADER_SIZE + ((length_at(0) + 3) & ~3u);
+            if (packet <= RX_CAPACITY || (packet > available && packet < RING_SIZE)) {
+                return;
+            }
+            MITE_LOGW("Bluetooth: dropped a packet of %u bytes", (uint)length_at(0));
+            used = min(packet, available); // the whole ring if the length is corrupt
+        }
+        // The ring space back first, as handling a packet may send one. The chip is told only after a
+        // quarter of the ring, as that moves the window away and back: it may not see the space before.
+        u32 end = (start + used) & (RING_SIZE - 1);
+        cyw43_write_reg_u32(&chip(), BACKPLANE_FUNCTION, window(hci.ram_base + RING_OFFSETS + 12), end);
+        if (((end - hci.signaled) & (RING_SIZE - 1)) >= RING_SIZE / 4) {
+            hci.signaled = end;
+            cybt_toggle_bt_intr();
+        }
+        for (u32 at = 0; at + HEADER_SIZE <= used;) {
+            u32 length = length_at(at);
+            if (length <= HCI_INCOMING_PACKET_BUFFER_SIZE) {
+                hci.handler(data[at + 3], &data[at + HEADER_SIZE], (u16)length);
+            }
+            at += HEADER_SIZE + ((length + 3) & ~3u);
+        }
+        if (used == available) {
+            return;
+        }
     }
 }
 

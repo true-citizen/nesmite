@@ -36,6 +36,8 @@ enum BluetoothPairing : u8
 // connect. Stopping lets a gamepad still connecting finish pairing.
 void bluetooth_start_pairing();
 void bluetooth_stop_pairing();
+// Connected gamepads stay connected until they turn off
+void bluetooth_forget_pairings();
 BluetoothPairing bluetooth_pairing();
 
 // The name of the gamepad that connected while pairing, once known, else ""

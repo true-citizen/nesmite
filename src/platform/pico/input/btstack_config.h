@@ -11,9 +11,9 @@
 // the chip has, so that its shared bus doesn't overrun
 #define HCI_OUTGOING_PRE_BUFFER_SIZE 4
 #define HCI_ACL_CHUNK_SIZE_ALIGNMENT 4
-// Packets up to the Classic default L2CAP MTU of 672 bytes. Reports are far smaller, and longer data
-// (report descriptors, SDP) arrives in pieces.
-#define HCI_ACL_PAYLOAD_SIZE          (672 + 4)
+// Packets up to an L2CAP MTU of 256 bytes, over twice the largest report: longer data (report
+// descriptors, SDP) arrives in pieces
+#define HCI_ACL_PAYLOAD_SIZE          (256 + 4)
 #define MAX_NR_CONTROLLER_ACL_BUFFERS 3
 #define HCI_RESET_RESEND_TIMEOUT_MS   1000
 

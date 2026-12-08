@@ -544,6 +544,9 @@ MITE_COLD HomeAction Home::update(u8 raw_buttons, Settings& settings)
         return try_resolution();
     }
     if (settings_focus_ == SETTING_BT_PAIRING && (pressed & BUTTON_A) != 0 && bluetooth.pairing_offered()) {
+        if ((buttons & BUTTON_START) != 0) {
+            return HOME_FORGET_PAIRINGS;
+        }
         notice_ = NOTICE_BT_PAIRING;
         notice_frames_ = 0;
         return HOME_PAIR_BLUETOOTH;

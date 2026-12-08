@@ -95,6 +95,9 @@ mite_board_definitions(board_definitions)
 
 # Bluetooth gamepads on boards with a CYW43439 wireless chip
 set(bluetooth ${PICO_CYW43_SUPPORTED})
+if (bluetooth AND MITE_PIO_USB AND PICO_RP2040)
+    message(FATAL_ERROR "On the RP2040, Bluetooth leaves no RAM for PIO-USB (${MITE_BUILD})")
+endif ()
 
 target_compile_definitions(mite_features INTERFACE
     MITE_FEATURE_CRT_SIMULATION=0

@@ -12,7 +12,8 @@ cd "$(dirname "$0")/.."
 
 # As the setup pages in docs/setup/ give them for the boards they cover
 builds="waveshare_rp2040_pizero_hdmi waveshare_rp2350_pizero_hdmi
-    pico_hdmi pico_composite pico2_hdmi pico2_composite pico2_w_hdmi pico2_w_composite
+    pico_hdmi pico_composite pico_w_hdmi pico_w_composite pico2_hdmi pico2_composite pico2_w_hdmi
+    pico2_w_composite
     picones_mini_rp2040_hdmi picones_mini_rp2350_hdmi picones_micro_hdmi_piousb
     adafruit_feather_rp2040_hdmi adafruit_feather_rp2040_dvi_hdmi adafruit_feather_rp2350_hdmi
     adafruit_metro_rp2040_hdmi adafruit_metro_rp2350_hdmi adafruit_fruit_jam_hdmi_piousb"

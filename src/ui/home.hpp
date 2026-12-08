@@ -20,6 +20,7 @@ enum HomeAction : u8
     HOME_RETURN_TO_BOOTLOADER, // B at the root, back to pico-bootLoader's menu (MITE_FEATURE_PICO_BOOTLOADER)
     HOME_LOAD_ENTRIES, // the view moved past the entries loaded: load Home::wanted_first() on
     HOME_PAIR_BLUETOOTH, // the pairing notice opened: search for a gamepad to pair (MITE_FEATURE_BLUETOOTH)
+    HOME_FORGET_PAIRINGS, // A with Start held, on BT PAIRING: forget all Bluetooth pairings
     HOME_STOP_PAIRING, // it closed
 };
 

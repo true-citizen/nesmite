@@ -1,11 +1,13 @@
 /* The SDK's list of read-only sections for no_flash binaries, in SRAM0-3 unstriped (RAM_ORIGIN, set
    by CMakeLists.txt), where each bank serves one bus master: SRAM0 holds the video output's data
-   (.bss.output: read by core 1 and the DMA, written by core 0 for the frame buffer) and the host
-   mailbox (.bss.cold.output), zeroed by main.cpp, and SRAM1-3 everything core 0 uses, its stack on
-   top. Scratch X (SRAM4-5) serves core 1 and the DMA.
+   (.bss.output: read by core 1 and the DMA, written by core 0 for the frame buffer), the host
+   mailbox (.bss.cold.output) and, in the space left, the data of the Bluetooth stack that core 0
+   touches only while handling Bluetooth traffic, all zeroed by main.cpp. SRAM1-3 holds everything
+   else core 0 uses, its stack on top. Scratch X (SRAM4-5) serves core 1 and the DMA.
    The M0+ fetches code and data over a single bus: they may share banks. Data that's hardly touched
    while running (.bss.cold) comes after the code, zeroed by main.cpp. Cold code runs from flash
-   instead (it's listed first to take it from .text). */
+   instead (it's listed first to take it from .text), as does most of the Bluetooth stack, which .text
+   leaves out. */
 
 /* the mapper code runs at the end of SRAM3, below core 0's stack (2 KiB) */
 MAPPER_SLOT_END = 0x21040000 - 0x800;
@@ -17,11 +19,15 @@ SECTIONS
         __output_bss_start__ = .;
         *(.bss.output)
         *(.bss.cold.output)
+        *btstack_memory.c.o(.bss .bss.*)
+        */btstack/src/hci.c.o(.bss .bss.*)
+        */btstack/src/ble/sm.c.o(.bss .bss.*)
         __output_bss_end__ = .;
         . = ORIGIN(RAM) + 0x10000;
     } > RAM
 }
 INCLUDE "section_no_flash_text.incl"
+INCLUDE "sdk_bluetooth.incl"
 SECTIONS
 {
     .cold_bss (NOLOAD) :

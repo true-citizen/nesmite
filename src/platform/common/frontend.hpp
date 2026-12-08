@@ -99,6 +99,11 @@ protected:
     {
     }
 
+    // HOME_FORGET_PAIRINGS
+    virtual void forget_bluetooth_pairings()
+    {
+    }
+
 private:
     Settings saved_settings_; // as in the file, or the defaults
     bool settings_read_failed_ = false; // then the file is left alone

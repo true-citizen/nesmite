@@ -106,8 +106,8 @@ The following USB controllers have been tested:
 
 Generic HID and XInput gamepads should also work. Use a hub to connect multiple controllers.
 
-On the Pico 2 W, the DualShock 4, the DualSense and the Xbox One controller (model 1708, on any
-firmware) also pair over Bluetooth.
+On the Pico W and Pico 2 W, the DualShock 4, the DualSense and the Xbox One controller (model 1708,
+on any firmware) also pair over Bluetooth.
 
 NESmite polls USB devices at 500 Hz, but the actual latency depends on your gamepad. Check
 [Gamepadla's latency tiers](https://gamepadla.com/tier/#latency).

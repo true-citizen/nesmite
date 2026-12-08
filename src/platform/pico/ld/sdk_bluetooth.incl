@@ -1,6 +1,6 @@
 /* The Bluetooth stack (BTstack and the CYW43 driver, from the SDK), after .text, which leaves it out.
    Most of it runs from flash. What runs per poll (the run loop, the SPI transfers) or per report
-   stays in RAM. Only the RP2350 includes it: on the RP2040, the .text of the SDK keeps the stack. */
+   stays in RAM. */
 
 MEMORY
 {

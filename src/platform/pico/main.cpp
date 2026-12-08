@@ -100,6 +100,7 @@ struct BoardFrontend final : Frontend
 #endif
 #if MITE_FEATURE_BLUETOOTH
     void pair_bluetooth(bool on) override;
+    void forget_bluetooth_pairings() override;
 #endif
 
     bool standalone; // started at power-up, without the host
@@ -439,6 +440,11 @@ MITE_COLD void BoardFrontend::pair_bluetooth(bool on)
     } else {
         bluetooth_stop_pairing();
     }
+}
+
+MITE_COLD void BoardFrontend::forget_bluetooth_pairings()
+{
+    bluetooth_forget_pairings();
 }
 #endif
 

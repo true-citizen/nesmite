@@ -882,9 +882,16 @@ static void handle_packet(u8 type, u16, u8* packet, u16)
             bt.working = true;
         }
         break;
-    case BTSTACK_EVENT_NR_CONNECTIONS_CHANGED:
-        bt.links = btstack_event_nr_connections_changed_get_number_connections(packet);
+    case BTSTACK_EVENT_NR_CONNECTIONS_CHANGED: {
+        u8 links = btstack_event_nr_connections_changed_get_number_connections(packet);
+        // An inquiry reports each gamepad once, so one skipped while two were connected would wait up to
+        // 10 s for the next inquiry. Stopping it now starts the next one at once.
+        if (bt.links == MAX_NR_HCI_CONNECTIONS && links < bt.links && bt.pairing == BLUETOOTH_PAIRING_SEARCHING) {
+            gap_inquiry_stop();
+        }
+        bt.links = links;
         break;
+    }
     case GAP_EVENT_INQUIRY_RESULT:
         handle_inquiry_result(packet);
         break;
@@ -1163,6 +1170,18 @@ MITE_COLD void bluetooth_start_pairing()
         bt.pairing_name[0] = '\0';
         set_pairing(BLUETOOTH_PAIRING_SEARCHING);
     }
+}
+
+MITE_COLD void bluetooth_forget_pairings()
+{
+    if (!bt.storage) {
+        return;
+    }
+    MITE_LOGI("Forgetting the Bluetooth pairings");
+    memset(bt.pairings, 0, sizeof(bt.pairings));
+    bt.pairings_changed = true;
+    bt.auto_connect_due = true;
+    write_pairings();
 }
 
 MITE_COLD void bluetooth_stop_pairing()
