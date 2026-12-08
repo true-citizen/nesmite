@@ -145,8 +145,8 @@ static constexpr u32 OVERCLOCK_WARN_LINES = 133; // from which the value shows i
 // Followed by the other shortcuts
 static constexpr const char* QUICK_MENU_NOTICE[] = {"WHILE IN GAME, HOLD", TEXT_ICON_START " AND PRESS " TEXT_ICON_SELECT, "TO OPEN THE QUICK MENU.", "", "OTHER SHORTCUTS:", ""};
 static constexpr const char* CONTINUE_HINT = TEXT_ICON_A " CONTINUE";
-// before a notice takes a button, so that a double press doesn't skip it
-static constexpr u32 NOTICE_READ_FRAMES = 60;
+// against a double press skipping what just opened
+static constexpr u32 NOTICE_INPUT_GUARD_FRAMES = 60;
 static constexpr const char* PAIRING_NOTICE[] = {"FOR FIRST TIME PAIRING, HOLD", "SHARE + PS OR THE DEDICATED", "BUTTON ON YOUR CONTROLLER."};
 // before the resolution reverts
 static constexpr u32 KEEP_RESOLUTION_FRAMES = 600;
@@ -423,7 +423,7 @@ MITE_COLD HomeAction Home::update(u8 raw_buttons, Settings& settings)
     if (notice_ != NOTICE_NONE) {
         notice_frames_ = (u16)min(notice_frames_ + 1, 0xFFFF);
         if (notice_ == NOTICE_BT_PAIRING) {
-            if (notice_frames_ <= NOTICE_READ_FRAMES || (pressed & BUTTON_B) == 0) {
+            if ((pressed & BUTTON_B) == 0) {
                 return HOME_NONE;
             }
             notice_ = NOTICE_NONE;
@@ -442,7 +442,7 @@ MITE_COLD HomeAction Home::update(u8 raw_buttons, Settings& settings)
         if (keep_resolution && notice_frames_ >= KEEP_RESOLUTION_FRAMES) {
             return revert_resolution();
         }
-        if (notice_frames_ <= NOTICE_READ_FRAMES) {
+        if (notice_frames_ <= NOTICE_INPUT_GUARD_FRAMES) {
             return HOME_NONE;
         }
         if (keep_resolution && (pressed & BUTTON_B) != 0) {
