@@ -203,6 +203,12 @@ needs in RAM.
 * **The build checks it.** `check_mapper_groups.py` fails the build if a function or vtable is
   outside its group, or if a group with expansion audio reaches the buffer.
 
+### Audio feeds
+
+Only one of I2S and PWM plays at a time, so their feeds, which core 1 runs from scratch X, are kept
+like the mappers: stored in flash, where `audio_output_select()` copies that of the new output into
+a slot they share. Both didn't fit on the RISC-V build of the Raspberry Pi Pico 2 with HDMI.
+
 
 ## Talking to the PC
 

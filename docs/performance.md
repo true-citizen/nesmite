@@ -67,7 +67,8 @@ Each of these was measured to help, and the code depends on it.
   * `hot_data.cpp` holds the globals of the CPU loop, of its catch-up and of the memory map. Adding
     more to it made Hazard3 faster but the M33 slower.
   * `scripts/test_hot_layout.sh` shifts the other data and checks that hot functions keep their
-    sizes.
+    sizes. An edit elsewhere can still change how GCC breaks ties between equal choices in hot code,
+    which can't be prevented: the board benchmarks catch that.
   * No section anchors at all was slower on every core, and `alignas(128)` only suits the M0+'s
     bases.
 * **Small fields first in hot structs**, and arrays last. The M0+'s and the M33's short loads reach

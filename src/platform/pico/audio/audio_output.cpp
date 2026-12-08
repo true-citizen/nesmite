@@ -32,6 +32,15 @@ namespace mite {
 
 AudioOutputState MITE_OUTPUT_BSS audio_output;
 
+// The feeds of I2S and PWM in flash, and their slot in scratch X (section_extra_post_scratch.incl)
+extern "C" byte __audio_feed_slot[];
+#if MITE_FEATURE_AUDIO_I2S
+extern "C" const byte __load_start_audio_feed_i2s[], __load_stop_audio_feed_i2s[];
+#endif
+#if MITE_FEATURE_AUDIO_PWM
+extern "C" const byte __load_start_audio_feed_pwm[], __load_stop_audio_feed_pwm[];
+#endif
+
 // Only the output playing holds its hardware and GPIOs, so the I2S clocks and PWM can share pins.
 MITE_COLD bool audio_output_select(AudioOutput output)
 {
@@ -73,14 +82,24 @@ MITE_COLD bool audio_output_select(AudioOutput output)
         break;
     }
     bool started = true;
+#if MITE_FEATURE_AUDIO_I2S || MITE_FEATURE_AUDIO_PWM
+    // Only the output playing has its feed in RAM
+    auto load_feed = [](const byte* start, const byte* stop) {
+        memcpy(__audio_feed_slot, start, stop - start);
+        __dsb();
+        __isb();
+    };
+#endif
     switch (output) {
 #if MITE_FEATURE_AUDIO_I2S
     case AUDIO_OUTPUT_I2S:
+        load_feed(__load_start_audio_feed_i2s, __load_stop_audio_feed_i2s);
         started = i2s_start();
         break;
 #endif
 #if MITE_FEATURE_AUDIO_PWM
     case AUDIO_OUTPUT_PWM:
+        load_feed(__load_start_audio_feed_pwm, __load_stop_audio_feed_pwm);
         pwm_start();
         break;
 #endif
