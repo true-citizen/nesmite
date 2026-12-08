@@ -179,8 +179,10 @@ target_compile_definitions(mite_pico PRIVATE
     $<$<BOOL:${MITE_LIGHT_GUN_LED}>:MITE_LIGHT_GUN_LED>
     # The SDK's panics format their message (e.g. which DMA channel), with the printf the logs link anyway
     PICO_PRINTF_ALWAYS_INCLUDED=1
-    # Core 1 needs little stack (384 bytes on the RP2040, 376 on the RP2350 at most), and shares
-    # scratch X with its code and the DMA's data.
+    # Core 0 may handle a Bluetooth event deep in the emulator, when the game reads the controllers,
+    # with an interrupt on top. Core 1 needs little stack (384 bytes on the RP2040, 376 on the RP2350
+    # at most), and shares scratch X with its code and the DMA's data.
+    PICO_STACK_SIZE=0xC00
     PICO_CORE1_STACK_SIZE=0x200
     # Nothing allocates
     PICO_CXX_DISABLE_ALLOCATION_OVERRIDES=1

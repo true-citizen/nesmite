@@ -79,7 +79,8 @@ slower.
 
 The firmware has no heap and links no allocator. The mapper object is built in a static buffer. Logs
 go straight to the SDK stdio, because newlib's buffered stdio would bring `malloc` back. The stacks
-are small: 2 KiB for core 0, and 512 bytes for core 1.
+are small: 3 KiB for core 0, and 512 bytes for core 1. Core 0 needs the most when a Bluetooth event
+arrives while the game reads the controllers, deep in the emulator.
 
 To free RAM on the RP2040 during development, lower `MITE_CART_RAM_KIB`
 (`cmake/mite_options.cmake`). Carts that need more cart RAM then don't load. PIO-USB

@@ -125,7 +125,7 @@ board for a final check. Before committing a behavior change, run `scripts/preco
   `MITE_FEATURE_*` macros, each 0 or 1.
 * Match your surroundings and keep comments minimal. Comments give reasons, not measurements, and
   don't point to docs.
-* Be mindful of RAM usage. The stack is only 2 KiB on core 0, and 512 bytes on core 1.
+* Be mindful of RAM usage. The stack is only 3 KiB on core 0, and 512 bytes on core 1.
 * Prefer local lambdas over single-use helper functions.
 * Save states are taken between frames and should stay small (MCU target): don't serialize state
   that can be inferred there. When the serialized state changes, bump `SAVE_STATE_VERSION`

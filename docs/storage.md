@@ -91,8 +91,7 @@ Saving stalls the game briefly. The sound runs dry meanwhile, and core 1 handles
 
 FatFs's code runs from flash ([firmware.md](firmware.md#code-in-flash)). Its larger objects are
 static, in `.cold_bss`: placed among the other globals, they moved the hot ones around and changed
-the hot code. Saving a state and copying a ROM use core 0's 2 KiB stack the most, more than half of
-it.
+the hot code. Saving a state and copying a ROM use over 1 KiB of core 0's stack.
 
 
 ## ROM cache

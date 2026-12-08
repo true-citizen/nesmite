@@ -9,8 +9,8 @@
    instead (it's listed first to take it from .text), as does most of the Bluetooth stack, which .text
    leaves out. */
 
-/* the mapper code runs at the end of SRAM3, below core 0's stack (2 KiB) */
-MAPPER_SLOT_END = 0x21040000 - 0x800;
+/* the mapper code runs at the end of SRAM3, below core 0's stack (PICO_STACK_SIZE) */
+MAPPER_SLOT_END = 0x21040000 - 0xC00;
 INCLUDE "mite_cold_text.incl"
 SECTIONS
 {
@@ -41,3 +41,4 @@ INCLUDE "section_no_flash_rodata.incl"
 INCLUDE "sections_arm_ex.incl"
 INCLUDE "section_binary_info.incl"
 RESIDENT_END = __end__;
+ASSERT(MAPPER_SLOT_END <= ADDR(.stack_dummy), "the mapper slot overlaps core 0's stack")
