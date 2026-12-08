@@ -1,5 +1,5 @@
 /* The TinyUSB and PIO-USB code that runs from flash, in .cold_text (mite_cold_text.incl), picked by
-   function: a renamed or split function stays in RAM. */
+   function (check_linker_lists.py checks the names). */
 
 /* TinyUSB's host setup: enumeration, the hub, the HID and control transfers (connecting a gamepad).
    What runs per report or per transfer (task loop, IRQ, endpoint transfers, report callbacks)

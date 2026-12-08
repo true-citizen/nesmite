@@ -1,5 +1,5 @@
 /* The SDK and C library code that runs from flash, in .cold_text (mite_cold_text.incl), picked by
-   function or object: a renamed one stays in RAM. */
+   function or object (check_linker_lists.py checks the names). */
 
 /* The setup calls that cold code makes when an output or the USB host starts */
 *hardware_irq/irq.c.o*(.text.irq_add_shared_handler .text.irq_remove_handler

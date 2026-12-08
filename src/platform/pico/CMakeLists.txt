@@ -265,6 +265,7 @@ pico_set_linker_script_var(mite_pico MITE_FLASH_OFFSET ${flash_offset})
 pico_add_linker_script_override_path(mite_pico ${CMAKE_CURRENT_LIST_DIR}/ld/sdk_overrides/${PICO_CHIP} GLOB_FILES)
 pico_add_linker_script_override_path(mite_pico ${CMAKE_CURRENT_LIST_DIR}/ld/sdk_overrides/common GLOB_FILES)
 pico_add_linker_script_override_path(mite_pico ${CMAKE_CURRENT_LIST_DIR}/ld GLOB_FILES)
+pico_add_map_output(mite_pico)
 
 # Sections per function and variable for the mappers, which the linker picks by name, vtables
 # included. Their code is left out of LTO, as -fdata-sections there would apply to the whole
@@ -275,13 +276,16 @@ set_source_files_properties(${PROJECT_SOURCE_DIR}/src/emu/mapper/mapper.cpp
     PROPERTIES COMPILE_OPTIONS "$<$<NOT:$<CONFIG:Debug>>:-fno-lto;-ffunction-sections;-fdata-sections;-fno-ipa-icf>")
 
 # Fails if a mapper function or vtable sits outside the group its name selects (not grouped in
-# Debug), or if core 1 code calls outside scratch X, into core 0's banks
+# Debug), if core 1 code calls outside scratch X, into core 0 banks, or if the linker scripts no
+# longer fit the third-party code they name
 if (NOT CMAKE_BUILD_TYPE STREQUAL "Debug")
     add_custom_command(TARGET mite_pico POST_BUILD
         COMMAND ${Python3_EXECUTABLE} -I ${PROJECT_SOURCE_DIR}/tools/pico/check_mapper_groups.py ${CMAKE_OBJDUMP}
             $<TARGET_FILE:mite_pico> ${CMAKE_CURRENT_LIST_DIR}/ld/mite_cold_text.incl
         COMMAND ${Python3_EXECUTABLE} -I ${PROJECT_SOURCE_DIR}/tools/pico/check_core1_calls.py ${CMAKE_OBJDUMP}
             $<TARGET_FILE:mite_pico>
+        COMMAND ${Python3_EXECUTABLE} -I ${PROJECT_SOURCE_DIR}/tools/pico/check_linker_lists.py $<TARGET_FILE:mite_pico>.map
+            ${CMAKE_CURRENT_LIST_DIR}/ld ${PICO_SDK_PATH}
         VERBATIM)
 endif ()
 
