@@ -1,5 +1,6 @@
 #include <platform/mcu/audio/audio_queue.hpp>
 #include <base/min_max.hpp>
+#include <platform/mcu/video/output.hpp>
 
 namespace mite {
 
@@ -55,10 +56,11 @@ u32 audio_queue_level()
 
 u32 audio_queue_rate()
 {
-    // a NES frame (29780.5 CPU cycles) per output frame
+    // a NES frame (29780.5 CPU cycles) per output frame, which may be a little longer or shorter
     static_assert(OUTPUT_AUDIO_RATE == (u32)((59561ull << 16) / (2 * SAMPLES_PER_FRAME)));
+    s32 rate = (s32)((u64)OUTPUT_AUDIO_RATE * output_timing().frame_cycles / output_frame_cycles());
     s32 distance = clamp<s32>((s32)audio_queue_level() - audio_target(), -AUDIO_RANGE, AUDIO_RANGE);
-    return (u32)((s32)OUTPUT_AUDIO_RATE + (s32)OUTPUT_AUDIO_RATE / 400 * distance / AUDIO_RANGE);
+    return (u32)(rate + rate / 400 * distance / AUDIO_RANGE);
 }
 
 } // namespace mite

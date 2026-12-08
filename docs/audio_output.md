@@ -29,7 +29,9 @@ empties the queue into the output playing, and applies its volume setting.
   Bringing the APU up to date for smaller batches would cost more. At half speed the batches would
   double, so core 0 renders up to the current time instead, as it does once a light gun has fired.
 * **Level.** Core 0 nudges the emulator's audio rate to keep the queue at its target. The target
-  covers a batch, plus how far the emulator runs ahead of the output.
+  covers a batch, plus how far the emulator runs ahead of the output. LCD frames run a little long
+  or short to follow the panel ([lcd_output.md](lcd_output.md)), and the rate follows them before
+  the nudge.
 * **Running dry.** The output holds its last sample until the queue is back at its target.
   `device.py` reports how many times that happened (`audio_underruns()`).
 * **Stopping.** When the sound stops for a while (the menu opens, and Home after it), core 0 queues

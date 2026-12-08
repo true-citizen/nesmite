@@ -84,6 +84,16 @@ constexpr const OutputTiming& output_timing()
 }
 #endif
 
+#if MITE_FEATURE_LCD_VIDEO
+// The average frame length in cycles: LCD frames run a little long or short to follow the panel
+u32 output_frame_cycles();
+#else
+inline u32 output_frame_cycles()
+{
+    return output_timing().frame_cycles;
+}
+#endif
+
 void output_start();
 
 #if MITE_FEATURE_HDMI_720P

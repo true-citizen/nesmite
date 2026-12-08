@@ -65,8 +65,9 @@ Each build is for one board and one set of outputs, and is named after them: the
 
 So `pico2_composite` is a Pico 2 (or Pico 2 W) with composite video. The audio output isn't part of
 the name: the settings pick it among those the build offers
-([audio_output.md](audio_output.md#i2s-and-pwm)). The scripts, the build folders and the release
-files go by these names: `scripts/build.sh NAME` builds one in `../mite_build_NAME/`. By hand:
+([audio_output.md](audio_output.md#i2s-and-pwm)), and CMake options describe the LCD module
+([lcd_output.md](lcd_output.md#modules)). The scripts, the build folders and the release files go by
+these names: `scripts/build.sh NAME` builds one in `../mite_build_NAME/`. By hand:
 
 ```sh
 cmake -S . -B ../mite_build_pico2_composite -G Ninja -DMITE_BUILD=pico2_composite
@@ -213,6 +214,9 @@ GPIOs, which on a Pico 2 are the HSTX ones.
 | PWM audio | GP0 left (1), GP1 right (2) |
 | PIO-USB | GP21 D+ (27), GP22 D- (29) |
 | Light gun test LED (composite builds) | GP15 (20) |
+
+An LCD module may lack SDO, and either CS or reset: those pins then stay unconnected
+([lcd_output.md](lcd_output.md#modules)).
 
 ### Adafruit boards
 

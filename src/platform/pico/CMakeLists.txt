@@ -63,6 +63,28 @@ if (MITE_VIDEO_OUTPUT STREQUAL "hdmi" AND NOT PICO_RP2040)
     endforeach ()
 endif ()
 
+# The LCD module, which the firmware can't identify: its controller, its colors, and the panel line of
+# the picture top (0 for 240x240 glass, 40 to center the picture on 240x320)
+if (MITE_VIDEO_OUTPUT STREQUAL "lcd")
+    set(MITE_LCD_CONTROLLER ili9341 CACHE STRING "The LCD controller: ili9341 or st7789")
+    set_property(CACHE MITE_LCD_CONTROLLER PROPERTY STRINGS ili9341 st7789)
+    option(MITE_LCD_INVERT_COLORS "Invert the LCD colors" OFF)
+    option(MITE_LCD_SWAP_RED_BLUE "Swap red and blue on the LCD" OFF)
+    set(MITE_LCD_OFFSET_TOP 0 CACHE STRING "The LCD panel line of the picture top, 0 to 80")
+    if (NOT MITE_LCD_CONTROLLER MATCHES "^(ili9341|st7789)$")
+        message(FATAL_ERROR "MITE_LCD_CONTROLLER is ili9341 or st7789")
+    endif ()
+    if (NOT MITE_LCD_OFFSET_TOP MATCHES "^[0-9]+$" OR MITE_LCD_OFFSET_TOP GREATER 80)
+        message(FATAL_ERROR "MITE_LCD_OFFSET_TOP is the LCD panel line of the picture top, 0 to 80")
+    endif ()
+    string(TOUPPER ${MITE_LCD_CONTROLLER} lcd_controller)
+    set(lcd_definitions
+        MITE_LCD_CONTROLLER=${lcd_controller}
+        MITE_LCD_INVERT_COLORS=$<BOOL:${MITE_LCD_INVERT_COLORS}>
+        MITE_LCD_SWAP_RED_BLUE=$<BOOL:${MITE_LCD_SWAP_RED_BLUE}>
+        MITE_LCD_OFFSET_TOP=${MITE_LCD_OFFSET_TOP})
+endif ()
+
 # A debug aid: composite video lights the LED in front of the light gun's lens, as a CRT would
 option(MITE_LIGHT_GUN_LED "Light the board's light gun test LED as a CRT would (composite video)" OFF)
 if (MITE_LIGHT_GUN_LED AND NOT (DEFINED MITE_LIGHT_GUN_TEST_LED_GPIO AND MITE_VIDEO_OUTPUT STREQUAL "composite"))
@@ -177,6 +199,7 @@ endif ()
 target_include_directories(mite_pico PRIVATE ../mcu/input ../mcu/storage) # tusb_config.h, ffconf.h
 target_compile_definitions(mite_pico PRIVATE
     ${board_definitions}
+    ${lcd_definitions}
     MITE_FLASH_OFFSET=${flash_offset}
     $<$<BOOL:${MITE_LIGHT_GUN_LED}>:MITE_LIGHT_GUN_LED>
     # The SDK's panics format their message (e.g. which DMA channel), with the printf the logs link anyway
