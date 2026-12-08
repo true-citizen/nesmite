@@ -119,7 +119,8 @@ Pairing therefore happens only when the player asks, from BT PAIRING in Home
 ([ui.md](ui.md#home-1)), over the air: the board finds the gamepad held in pairing mode (Share+PS on
 Sony gamepads) and pairs it. Pairing over USB, as Sony consoles do, was dropped: plugging a gamepad
 in to charge it would unbind it. While the notice is open, a gamepad that knows the board may also
-pair by itself. At other times, new pairings are refused.
+pair by itself. At other times, new pairings are refused. With two gamepads connected, pairing waits
+until one is turned off ([RAM](#ram)).
 
 Over BLE, the board pairs a gamepad that advertises being discoverable, which tells pairing mode
 from a gamepad turning on. It uses legacy pairing: LE Secure Connections would add elliptic-curve
@@ -158,6 +159,19 @@ bring it to about 1%:
   poll is due, because reading the timer on every scanline (a slow peripheral access) cost more than
   the idle polls themselves.
 
+### RAM
+
+The Bluetooth stack is pared down to save RAM, which is scarce on the RP2040 (`btstack_config.h`):
+
+* **Two gamepads at a time.** To connect or pair another, turn one off first.
+* **Smaller packets.** BTstack's default of about 1 KiB is cut to 672 bytes, the Classic default.
+  Reports are under 100 bytes, and longer data such as report descriptors arrives in pieces.
+* **No GATT server buffers.** The board only reads from gamepads, so it never needs them.
+* **Report descriptors in a spare driver buffer.** The CYW43 driver sends every transfer through a 2
+  KiB buffer, but only Wi-Fi traffic and the startup commands need all of it. Once Wi-Fi is up,
+  Bluetooth uses only the first 64 bytes. The rest holds the driver's temporary allocations while it
+  loads the Bluetooth firmware, since the firmware has no heap, and then the report descriptors,
+  which have been under 400 bytes each so far.
 
 ## NES gamepads
 

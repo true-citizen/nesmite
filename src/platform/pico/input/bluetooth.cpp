@@ -121,8 +121,6 @@ static struct
     BluetoothGamepad gamepads[GAMEPAD_SLOTS];
     Connection connections[MAX_NR_HID_HOST_CONNECTIONS];
     Pairing pairings[PAIRINGS];
-    u8 descriptors[MAX_NR_HID_HOST_CONNECTIONS * MAX_ATTRIBUTE_VALUE_SIZE];
-    u8 le_descriptors[MAX_NR_HIDS_HOSTS * MAX_ATTRIBUTE_VALUE_SIZE];
     u8 device_id_record[100];
 } bt;
 
@@ -399,6 +397,12 @@ static Connection* connection_of(u16 cid, bool le)
         }
     }
     return nullptr;
+}
+
+// A free connection for a gamepad found while searching, or none if two are already connected
+static Connection* free_connection()
+{
+    return bt.links < MAX_NR_HCI_CONNECTIONS ? connection_of(0, false) : nullptr;
 }
 
 static Connection* le_connection_of(hci_con_handle_t handle)
@@ -756,7 +760,7 @@ MITE_COLD static void handle_inquiry_result(const u8* packet)
 {
     u32 cod = gap_event_inquiry_result_get_class_of_device(packet);
     u32 kind = cod & COD_MINOR_KIND_MASK;
-    Connection* connection = connection_of(0, false);
+    Connection* connection = free_connection();
     if (bt.pairing != BLUETOOTH_PAIRING_SEARCHING || (cod & COD_MAJOR_MASK) != COD_MAJOR_PERIPHERAL ||
         (kind != COD_MINOR_JOYSTICK && kind != COD_MINOR_GAMEPAD) || !connection) {
         return;
@@ -776,7 +780,7 @@ MITE_COLD static void handle_inquiry_result(const u8* packet)
 MITE_COLD static void handle_advertising_report(const u8* packet)
 {
     if (bt.pairing != BLUETOOTH_PAIRING_SEARCHING || gap_event_advertising_report_get_advertising_event_type(packet) != ADV_IND ||
-        !connection_of(0, false)) {
+        !free_connection()) {
         return;
     }
     bool discoverable = false;
@@ -1067,14 +1071,18 @@ MITE_COLD void bluetooth_start(bool storage)
     bt.sm_callback.callback = handle_packet;
     sm_add_event_handler(&bt.sm_callback);
     gatt_client_init();
-    hids_host_init(bt.le_descriptors, sizeof(bt.le_descriptors));
+    // Classic and LE each get half of the spare driver memory for report descriptors. BTstack writes
+    // there only when a gamepad connects, after the chip has started.
+    static constexpr u32 DESCRIPTORS_SIZE = CYW43_HCI_SPARE_SIZE / 2;
+    u8* descriptors = cyw43_hci_spare();
+    hids_host_init(descriptors, DESCRIPTORS_SIZE);
     device_information_service_client_init();
     // Sony gamepads look the host up when they reconnect, and hang up if it has no SDP records
     sdp_init();
     device_id_create_sdp_record(bt.device_id_record, sdp_create_service_record_handle(), DEVICE_ID_VENDOR_ID_SOURCE_BLUETOOTH,
         BLUETOOTH_COMPANY_ID_BLUEKITCHEN_GMBH, 1, 1);
     sdp_register_service(bt.device_id_record);
-    hid_host_init(bt.descriptors, sizeof(bt.descriptors));
+    hid_host_init(&descriptors[DESCRIPTORS_SIZE], DESCRIPTORS_SIZE);
     hid_host_register_packet_handler(handle_packet);
     // no sniff mode, which would delay the reports
     gap_set_default_link_policy_settings(LM_LINK_POLICY_ENABLE_ROLE_SWITCH);

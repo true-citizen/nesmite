@@ -43,9 +43,9 @@ static struct
 {
     void (*handler)(u8 type, u8* packet, u16 size);
     u32 ram_base; // 0 until the chip starts
-    u32 heap_used; // of rx, as the driver's heap
+    u32 heap_used; // of the spare memory, as the driver's heap
     u32 signaled; // the read offset the chip was last told of
-    alignas(8) u8 rx[PRE_BUFFER_SIZE + RX_CAPACITY]; // also the driver's heap at startup
+    alignas(4) u8 rx[PRE_BUFFER_SIZE + RX_CAPACITY];
 } hci;
 
 static cyw43_int_t& chip()
@@ -79,8 +79,9 @@ void cyw43_hci_poll()
     u32 offsets[4]; // host to Bluetooth (write, read), Bluetooth to host (write, read)
     read_chip(hci.ram_base + RING_OFFSETS, reinterpret_cast<u8*>(offsets), sizeof(offsets));
     u32 start = offsets[3];
-    u32 size = min((offsets[2] - start) & (RING_SIZE - 1), RX_CAPACITY);
-    if (size == 0) {
+    u32 available = (offsets[2] - start) & (RING_SIZE - 1);
+    u32 size = min(available, RX_CAPACITY);
+    if (size < HEADER_SIZE) {
         return;
     }
     u8* data = &hci.rx[PRE_BUFFER_SIZE];
@@ -97,13 +98,15 @@ void cyw43_hci_poll()
     while (used + HEADER_SIZE <= size && used + HEADER_SIZE + ((length_at(used) + 3) & ~3u) <= size) {
         used += HEADER_SIZE + ((length_at(used) + 3) & ~3u);
     }
+    // The first packet is incomplete or too large for the buffer. One too large is skipped once it has
+    // fully arrived.
     if (used == 0) {
-        if (size == RX_CAPACITY) { // a corrupt length
-            MITE_LOGW("Bluetooth: bad packet length %u", (uint)length_at(0));
-            used = size;
-        } else {
+        u32 packet = HEADER_SIZE + ((length_at(0) + 3) & ~3u);
+        if (packet <= RX_CAPACITY || (packet > available && packet < RING_SIZE)) {
             return;
         }
+        MITE_LOGW("Bluetooth: dropped a packet of %u bytes", (uint)length_at(0));
+        used = min(packet, available); // the whole ring if the length is corrupt
     }
     // The ring space back first, as handling a packet may send one. The chip is told only after a
     // quarter of the ring, as that moves the window away and back: it may not see the space before.
@@ -188,23 +191,33 @@ const hci_transport_t* cyw43_hci_transport()
     return &TRANSPORT;
 }
 
+// Every transfer goes through this driver buffer, but only Wi-Fi traffic and the startup commands fill
+// it. Once Wi-Fi is up, before the Bluetooth firmware is sent, only Bluetooth transfers remain, and
+// they come in small blocks.
+static_assert(CYW43_BUS_MAX_BLOCK_SIZE + CYW43_HCI_SPARE_SIZE <= sizeof(cyw43_int_t::spid_buf));
+
+u8* cyw43_hci_spare()
+{
+    return &chip().spid_buf[CYW43_BUS_MAX_BLOCK_SIZE];
+}
+
 // The driver's allocations, only while it sends the Bluetooth firmware at startup, before any packet:
-// two buffers of cybt_shared_bus.c, taken from the packet buffer, as the firmware has no heap. Any
+// two buffers of cybt_shared_bus.c, taken from the spare memory, as the firmware has no heap. Any
 // other is a bug.
 static constexpr u32 heap_block(u32 size)
 {
     return (size + 7) & ~7u;
 }
-static_assert(heap_block(BTFW_DOWNLOAD_BLK_SIZE + BTFW_SD_ALIGN) + heap_block(BTFW_MAX_STR_LEN) <= sizeof(hci.rx));
+static_assert(heap_block(BTFW_DOWNLOAD_BLK_SIZE + BTFW_SD_ALIGN) + heap_block(BTFW_MAX_STR_LEN) <= CYW43_HCI_SPARE_SIZE);
 
 extern "C" MITE_EXPORT MITE_COLD void* mite_cyw43_malloc(size_t size)
 {
     u32 block = heap_block((u32)size);
-    if (hci.ram_base != 0 || block > sizeof(hci.rx) - hci.heap_used) {
+    if (hci.ram_base != 0 || block > CYW43_HCI_SPARE_SIZE - hci.heap_used) {
         MITE_LOGF("The CYW43 driver allocated %u bytes %s", (uint)size, hci.ram_base != 0 ? "after startup" : "beyond its heap");
         abort();
     }
-    void* start = &hci.rx[hci.heap_used];
+    void* start = &cyw43_hci_spare()[hci.heap_used];
     hci.heap_used += block;
     return start;
 }
