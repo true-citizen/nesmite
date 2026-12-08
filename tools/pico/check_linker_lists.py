@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Checks that the linker scripts still fit the third-party code they name.
 
-The scripts in ld/ place SDK, TinyUSB and FatFs functions by name. After an update, a renamed,
+The scripts in ld/ place SDK, PIO-USB, Bluetooth and FatFs functions by name. After an update, a renamed,
 split or newly inlined function would silently stay where the default puts it: this fails when a
 named section matches nothing in an object that's linked, or lands outside the output section that
 lists it (taken by an earlier rule). It also fails when an SDK file that ld/sdk_overrides/ copies

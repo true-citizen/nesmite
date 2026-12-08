@@ -2,6 +2,7 @@
 #include <base/hash.hpp>
 #include <base/log.hpp>
 #include <platform/common/storage/data_files.hpp>
+#include <platform/mcu/chip.hpp>
 #include <platform/mcu/input/gamepad_driver.hpp>
 #include <platform/mcu/input/hid_report.hpp>
 #include <platform/pico/input/cyw43_hci.hpp>
@@ -1015,7 +1016,7 @@ static u32 poll_interval(bool latch)
                                                                                : POLL_INTERVAL_US;
 }
 
-static void wake(uint alarm)
+MITE_IRQ_ON_CORE0 static void wake(uint alarm)
 {
     hardware_alarm_set_target(alarm, delayed_by_us(get_absolute_time(), poll_interval(false)));
     gamepad_wake();

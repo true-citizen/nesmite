@@ -165,9 +165,18 @@ flash whenever it changed, which most new builds do.
 
 ### Cold code
 
-Setup, reset, save states and error paths (`.text.unlikely`, where `MITE_COLD` puts them) run from
-flash. So do the host setup of TinyUSB and PIO-USB, FatFs, the SDK setup calls and logging, which
-the `ld/*_cold_text.incl` scripts pick by name.
+Three rules decide where code runs:
+
+* **Our code runs from RAM**, except what `MITE_COLD` marks: setup, reset, save states and error
+  paths.
+* **Third-party code runs from RAM**, except what the scripts in `ld/` send to flash: setup
+  functions by name, and most of TinyUSB and the Bluetooth stack.
+* **Interrupt handlers stay in RAM with everything they call**, since flash writes leave interrupts
+  on. Each is marked `MITE_IRQ_ON_CORE0` or `MITE_IRQ_ON_CORE1`, and the build fails if one calls
+  flash.
+
+TinyUSB keeps only its interrupt code in RAM, plus `tusb_fifo.c`, which that code calls. A USB
+gamepad then costs about 0.3% of a frame.
 
 The Bluetooth stack (BTstack and the CYW43 driver) runs from flash too. What runs on every poll
 stays in RAM (the SPI transfers, the run loop), and so do the small functions that each report calls

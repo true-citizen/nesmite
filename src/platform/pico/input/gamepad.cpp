@@ -1,4 +1,5 @@
 #include <base/log.hpp>
+#include <platform/mcu/chip.hpp>
 #include <platform/mcu/input/bluetooth.hpp>
 #include <platform/mcu/input/gamepad_driver.hpp>
 #include <platform/pico/board.hpp>
@@ -52,7 +53,7 @@ void gamepad_wake()
 #ifdef MITE_PIO_USB
 // The CPU sends the packets of each 1 ms frame itself, in this alarm's IRQ: the start of frame,
 // then the pending transfers, waiting for each to end.
-static void pio_usb_frame(uint alarm)
+MITE_IRQ_ON_CORE0 static void pio_usb_frame(uint alarm)
 {
     static absolute_time_t next;
     next = delayed_by_us(next, 1000);

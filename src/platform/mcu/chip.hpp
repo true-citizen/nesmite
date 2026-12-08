@@ -30,4 +30,11 @@ MITE_ALWAYS_INLINE u32 time_us()
 // only core 1 and the DMA use
 #define MITE_CORE1_CODE __scratch_x("output")
 
+// Interrupt handlers, by the core that runs them. Flash writes leave interrupts on, so handlers
+// stay in RAM, and the build checks that they never call flash: check_irq_calls.py on core 0, and
+// check_core1_calls.py on core 1, where they sit in scratch X with the other core 1 code. Neither
+// checks the constants they read, which mustn't be in flash either (MITE_COLD_RODATA, strings).
+#define MITE_IRQ_ON_CORE0 __not_in_flash("irq")
+#define MITE_IRQ_ON_CORE1 __scratch_x("irq")
+
 } // namespace mite

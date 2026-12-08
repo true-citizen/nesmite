@@ -2,6 +2,7 @@
 #include <base/mem.hpp>
 #include <base/min_max.hpp>
 #include <emu/palette.hpp>
+#include <platform/mcu/chip.hpp>
 #include <platform/mcu/video/output_common.hpp>
 #include <platform/pico/board.hpp>
 #include <hardware/clocks.h>
@@ -333,7 +334,7 @@ namespace mite {
 
 // At the start of each line's active part: once the DMA is in it, points the control channel to the
 // next line.
-static void __scratch_x("hdmi") handle_dma_irq()
+MITE_IRQ_ON_CORE1 static void handle_dma_irq()
 {
     auto& o = output;
     dma_hw->ints0 = 1u << o.data_channel;

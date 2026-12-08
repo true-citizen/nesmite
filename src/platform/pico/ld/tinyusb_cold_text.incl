@@ -1,30 +1,12 @@
-/* The TinyUSB and PIO-USB code that runs from flash, in .cold_text (mite_cold_text.incl), picked by
-   function (check_linker_lists.py checks the names). */
+/* The TinyUSB and PIO-USB code that runs from flash, in .cold_text (mite_cold_text.incl).
 
-/* TinyUSB's host setup: enumeration, the hub, the HID and control transfers (connecting a gamepad).
-   What runs per report or per transfer (task loop, IRQ, endpoint transfers, report callbacks)
-   stays in RAM. */
-*hub.c.o*(.text .text.*)
-*usbh.c.o*(.text.process_enumeration .text.enum_* .text.control_xfer_* .text.usbh_control_xfer_cb*
-    .text.remove_device_tree .text.process_remove_event .text.clear_device .text.tuh_rhport_init
-    .text.tuh_deinit .text.tuh_control_xfer .text.tuh_descriptor_* .text.tuh_address_set
-    .text.tuh_configuration_set .text.tuh_interface_set .text.usbh_driver_set_config_complete
-    .text.usbh_defer_func_ms_async .text.usbh_edpt_control_open .text.tuh_edpt_open
-    .text.tuh_edpt_close .text.tuh_edpt_abort_xfer .text.tuh_vid_pid_get .text.tuh_bus_info_get)
-*hid_host.c.o*(.text.hidh_set_protocol .text.config_driver_mount_complete .text.set_protocol_complete
-    .text.get_report_complete .text.set_report_complete .text.process_set_config .text.hidh_open
-    .text.hidh_set_config .text.hidh_close .text.hidh_init .text.tuh_hid_parse_report_descriptor
-    .text.tuh_hid_get_report .text.tuh_hid_set_report .text.tuh_hid_send_report
-    .text.tuh_hid_get_protocol .text.tuh_hid_set_protocol .text.tuh_hid_interface_protocol)
-*hcd_rp2040.c.o*(.text.hcd_init .text.hcd_edpt_open .text.hcd_device_close .text.hcd_setup_send
-    .text.hcd_edpt_abort_xfer .text.hcd_edpt_clear_stall)
-*rp2040_usb.c.o*(.text.rp2usb_init)
-/* With PIO-USB instead: its setup and what runs when a device connects. What runs each frame,
-   in the alarm's IRQ, and per transfer stays in RAM. */
+   All of TinyUSB except the interrupt code, which flash writes need in RAM: the functions TinyUSB
+   marks (.time_critical, with PICO_RP2040_USB_FAST_IRQ in tusb_config.h) and tusb_fifo.c, which
+   they call. check_irq_calls.py checks it. */
+EXCLUDE_FILE(*tusb_fifo.c.o*) */tinyusb/src/*(.text .text.*)
+/* PIO-USB runs mostly in its frame interrupt, so only its setup moves, picked by function. */
 *pio_usb.c.o*(.text.pio_usb_bus_init .time_critical.initialize_host_programs
     .time_critical.pio_usb_ll_configure_endpoint)
 *pio_usb_host.c.o*(.text.pio_usb_host_init .text.clk_div .text.pio_usb_host_set_poll_interval
     .text.pio_usb_host_port_reset_* .text.pio_usb_host_close_device .text.pio_usb_host_endpoint_open
     .text.pio_usb_host_send_setup .text.pio_usb_host_endpoint_abort_transfer)
-*hcd_pio_usb.c.o*(.text.hcd_init .text.hcd_configure .text.hcd_port_reset* .text.hcd_port_speed_get
-    .text.hcd_device_close .text.hcd_edpt_open .text.hcd_setup_send .text.hcd_edpt_abort_xfer)

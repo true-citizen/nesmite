@@ -1,5 +1,6 @@
 #include <emu/palette.hpp>
 #include <platform/mcu/audio/audio_output.hpp>
+#include <platform/mcu/chip.hpp>
 #include <platform/mcu/video/composite_signal.hpp>
 #include <platform/mcu/video/output_common.hpp>
 #include <platform/pico/board.hpp>
@@ -220,7 +221,7 @@ MITE_ALWAYS_INLINE static bool line_bright()
 
 // At the end of each line's active part (or the sync of a vertical sync line), with the rest of
 // the line to send: points the control channel to the next line.
-static void __scratch_x("composite") handle_dma_irq()
+MITE_IRQ_ON_CORE1 static void handle_dma_irq()
 {
     auto& o = output;
     dma_hw->ints0 = 1u << o.data_channel;

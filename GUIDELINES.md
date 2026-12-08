@@ -165,6 +165,8 @@ board for a final check. Before committing a behavior change, run `scripts/preco
   may then turn cold too (see `base/common.hpp`): after adding marks, diff the firmware's function
   sizes (`nm -C -S`) with the previous build's, where only the marked functions and their callees
   should change.
+* Mark every interrupt handler `MITE_IRQ_ON_CORE0` or `MITE_IRQ_ON_CORE1`. The build then checks
+  that it never calls flash, which flash writes make unreadable.
 
 
 ## Benchmarks
