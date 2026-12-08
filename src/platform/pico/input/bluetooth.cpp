@@ -25,8 +25,8 @@ static constexpr u32 POLL_INTERVAL_US = 8000;
 static constexpr u32 LATCH_POLL_INTERVAL_US = 1000;
 static constexpr u32 IDLE_POLL_INTERVAL_US = 100'000;
 static constexpr u8 INQUIRY_DURATION = 8; // in 1.28 s units
-// A gamepad that kept a key for the board, which lost it, may stall pairing: pairing then starts over.
-// A DualShock 4 paired after a few such attempts, and not with 2 s ones. Pairing takes a few seconds.
+// Pairing may stall with a gamepad that kept a key the board lost: it then starts over. A DualShock 4
+// paired after a few such tries, and not with 2 s ones. Pairing takes a few seconds.
 static constexpr u32 PAIRING_TIMEOUT_US = 8'000'000;
 // A gamepad's class of device: a peripheral, a joystick or a gamepad
 static constexpr u32 COD_MAJOR_MASK = 0x1F00;
@@ -34,7 +34,8 @@ static constexpr u32 COD_MAJOR_PERIPHERAL = 0x0500;
 static constexpr u32 COD_MINOR_JOYSTICK = 0x04;
 static constexpr u32 COD_MINOR_GAMEPAD = 0x08;
 static constexpr u32 COD_MINOR_KIND_MASK = 0x3C;
-// A BLE gamepad in pairing mode advertises connectable, discoverable, with a joystick or gamepad look
+// A BLE gamepad in pairing mode advertises connectable, discoverable, with a joystick or gamepad
+// appearance
 static constexpr u8 ADV_IND = 0;
 static constexpr u8 AD_FLAGS_DISCOVERABLE = 0x03;
 static constexpr u16 APPEARANCE_JOYSTICK = 0x03C3;
@@ -108,7 +109,7 @@ static struct
     bool auto_connect_due; // the LE bonds changed, or the controller stopped connecting to them
     BluetoothPairing pairing;
     bool pairing_wanted; // between bluetooth_start_pairing() and bluetooth_stop_pairing()
-    bd_addr_t new_pairing; // the gamepad given a key since, also if it asked to pair itself
+    bd_addr_t new_pairing; // the gamepad given a key since pairing started, even if it asked to pair
     bool pairing_le; // connecting over LE
     u32 connecting_since_us;
     hci_con_handle_t pairing_handle; // HCI_CON_HANDLE_INVALID until connected
@@ -125,7 +126,7 @@ static struct
 } bt;
 
 // A Classic pairing
-static Pairing* pairing_of(const bd_addr_t address)
+MITE_COLD static Pairing* pairing_of(const bd_addr_t address)
 {
     for (Pairing& pairing : bt.pairings) {
         if (pairing.serial != 0 && pairing.address_type == BD_ADDR_TYPE_ACL && bd_addr_cmp(pairing.address, address) == 0) {
@@ -135,14 +136,17 @@ static Pairing* pairing_of(const bd_addr_t address)
     return nullptr;
 }
 
-static Pairing* le_pairing_at(int index)
+MITE_COLD static Pairing* le_pairing_at(int index)
 {
-    Pairing* pairing = index >= 0 && index < (int)PAIRINGS ? &bt.pairings[index] : nullptr;
-    return pairing && pairing->serial != 0 && pairing->address_type != BD_ADDR_TYPE_ACL ? pairing : nullptr;
+    if ((u32)index >= PAIRINGS) {
+        return nullptr;
+    }
+    Pairing& pairing = bt.pairings[index];
+    return pairing.serial != 0 && pairing.address_type != BD_ADDR_TYPE_ACL ? &pairing : nullptr;
 }
 
 // The bond of an LE connection, once encrypted
-static Pairing* le_pairing_of(hci_con_handle_t handle)
+MITE_COLD static Pairing* le_pairing_of(hci_con_handle_t handle)
 {
     return le_pairing_at(sm_le_device_index(handle));
 }
@@ -172,7 +176,7 @@ MITE_COLD static Pairing& add_pairing(const bd_addr_t address, u8 address_type)
 }
 
 // "mite/bt/<board address>.mbp", as a card may move between boards
-static void pairings_path(char (&path)[32])
+MITE_COLD static void pairings_path(char (&path)[32])
 {
     snprintf(path, sizeof(path), "%s/%02X%02X%02X%02X%02X%02X.mbp", BLUETOOTH_PAIRINGS_DIR, bt.address[0], bt.address[1],
         bt.address[2], bt.address[3], bt.address[4], bt.address[5]);
@@ -233,7 +237,7 @@ static void db_nop()
 static void db_set_local_bd_addr(bd_addr_t)
 {
 }
-static int db_get_link_key(bd_addr_t address, link_key_t key, link_key_type_t* type)
+MITE_COLD static int db_get_link_key(bd_addr_t address, link_key_t key, link_key_type_t* type)
 {
     const Pairing* pairing = pairing_of(address);
     if (!pairing) {
@@ -243,7 +247,7 @@ static int db_get_link_key(bd_addr_t address, link_key_t key, link_key_type_t* t
     *type = (link_key_type_t)pairing->key_type;
     return 1;
 }
-// Written once the gamepad is known (or gone)
+// Saved once the connection becomes a gamepad, or ends
 MITE_COLD static void db_put_link_key(bd_addr_t address, link_key_t key, link_key_type_t type)
 {
     Pairing* pairing = pairing_of(address);
@@ -291,7 +295,7 @@ extern "C" MITE_EXPORT int le_device_db_max_count()
 {
     return PAIRINGS;
 }
-extern "C" MITE_EXPORT int le_device_db_count()
+extern "C" MITE_EXPORT MITE_COLD int le_device_db_count()
 {
     int count = 0;
     for (int i = 0; i < (int)PAIRINGS; i++) {
@@ -306,7 +310,7 @@ extern "C" MITE_EXPORT MITE_COLD int le_device_db_add(int address_type, bd_addr_
     bt.auto_connect_due = true;
     return (int)(&pairing - bt.pairings);
 }
-extern "C" MITE_EXPORT void le_device_db_info(int index, int* address_type, bd_addr_t address, sm_key_t irk)
+extern "C" MITE_EXPORT MITE_COLD void le_device_db_info(int index, int* address_type, bd_addr_t address, sm_key_t irk)
 {
     const Pairing* pairing = le_pairing_at(index);
     if (address_type) {
@@ -334,11 +338,12 @@ extern "C" MITE_EXPORT MITE_COLD void le_device_db_encryption_set(int index, u16
         (secure_connection ? LE_SECURE_CONNECTION : 0));
     renew_pairing(*pairing);
 }
-extern "C" MITE_EXPORT void le_device_db_encryption_get(int index, u16* ediv, u8 rand[8], sm_key_t ltk, int* key_size,
-    int* authenticated, int* authorized, int* secure_connection)
+extern "C" MITE_EXPORT MITE_COLD void le_device_db_encryption_get(int index, u16* ediv, u8 rand[8], sm_key_t ltk,
+    int* key_size, int* authenticated, int* authorized, int* secure_connection)
 {
-    static constexpr Pairing NONE = {};
-    const Pairing& pairing = le_pairing_at(index) ? bt.pairings[index] : NONE;
+    static constexpr Pairing NONE MITE_COLD_RODATA = {};
+    const Pairing* found = le_pairing_at(index);
+    const Pairing& pairing = found ? *found : NONE;
     if (ediv) {
         *ediv = pairing.ediv;
     }
@@ -379,7 +384,7 @@ static u32 slot_of(u16 cid, bool le)
     return slot;
 }
 
-static u32 le_slot_of(hci_con_handle_t handle)
+MITE_COLD static u32 le_slot_of(hci_con_handle_t handle)
 {
     u32 slot = 0;
     while (slot < GAMEPAD_SLOTS && !(bt.gamepads[slot].link.le && bt.gamepads[slot].link.handle == handle)) {
@@ -388,8 +393,7 @@ static u32 le_slot_of(hci_con_handle_t handle)
     return slot;
 }
 
-// With 0 and Classic, a free connection
-static Connection* connection_of(u16 cid, bool le)
+MITE_COLD static Connection* connection_of(u16 cid, bool le)
 {
     for (Connection& connection : bt.connections) {
         if (connection.link.cid == cid && connection.link.le == le) {
@@ -399,13 +403,20 @@ static Connection* connection_of(u16 cid, bool le)
     return nullptr;
 }
 
-// A free connection for a gamepad found while searching, or none if two are already connected
-static Connection* free_connection()
+// Not LE, as an LE connection has a cid of 0 until its HID service connects
+MITE_COLD static Connection* free_connection()
 {
-    return bt.links < MAX_NR_HCI_CONNECTIONS ? connection_of(0, false) : nullptr;
+    return connection_of(0, false);
 }
 
-static Connection* le_connection_of(hci_con_handle_t handle)
+// For a gamepad found while searching. A connection is freed once it becomes a gamepad, so only the
+// links tell whether two gamepads are connected.
+MITE_COLD static Connection* connection_to_pair()
+{
+    return bt.links < MAX_NR_HCI_CONNECTIONS ? free_connection() : nullptr;
+}
+
+MITE_COLD static Connection* le_connection_of(hci_con_handle_t handle)
 {
     for (Connection& connection : bt.connections) {
         if (connection.link.le && connection.link.handle == handle) {
@@ -425,7 +436,7 @@ MITE_COLD static void disconnect(const Link& link)
 }
 
 // New gamepads are refused at other times
-static bool accepting_pairings()
+MITE_COLD static bool accepting_pairings()
 {
     return bt.pairing == BLUETOOTH_PAIRING_SEARCHING || bt.pairing == BLUETOOTH_PAIRING_CONNECTING;
 }
@@ -499,7 +510,8 @@ MITE_COLD static void handle_le_name(u8, u16, u8* packet, u16)
     }
 }
 
-// Takes the connection as a gamepad if its report descriptor tells one, with the buttons of its vendor
+// Takes the connection as a gamepad if its report descriptor describes one, with the buttons of its
+// vendor
 MITE_COLD static void connect_gamepad(Connection& connection, const u8* descriptor, u32 length, u16 vid)
 {
     const Link& link = connection.link;
@@ -607,7 +619,7 @@ MITE_COLD static void handle_hid_event(const u8* packet)
     switch (hci_event_hid_meta_get_subevent_code(packet)) {
     case HID_SUBEVENT_INCOMING_CONNECTION: {
         u16 cid = hid_subevent_incoming_connection_get_hid_cid(packet);
-        Connection* connection = connection_of(0, false);
+        Connection* connection = free_connection();
         if (!connection) {
             hid_host_decline_connection(cid);
             break;
@@ -672,6 +684,23 @@ MITE_COLD static void handle_hid_event(const u8* packet)
     }
 }
 
+MITE_COLD static void handle_hid_service_connected(const u8* packet)
+{
+    u16 cid = gattservice_subevent_hid_service_connected_get_hids_cid(packet);
+    Connection* connection = connection_of(cid, true);
+    if (!connection) {
+        return;
+    }
+    const Pairing* pairing = le_pairing_of(connection->link.handle);
+    if (gattservice_subevent_hid_service_connected_get_status(packet) != ERROR_CODE_SUCCESS || !pairing) {
+        MITE_LOGW("Bluetooth device %s: No HID service", bd_addr_to_str(connection->link.address));
+        gap_disconnect(connection->link.handle);
+    } else {
+        connect_gamepad(*connection, hids_host_descriptor_storage_get_descriptor_data(cid, 0),
+            hids_host_descriptor_storage_get_descriptor_len(cid, 0), pairing->vid);
+    }
+}
+
 static void handle_hid_service_event(u8, u16, u8* packet, u16)
 {
     if (hci_event_packet_get_type(packet) != HCI_EVENT_GATTSERVICE_META) {
@@ -679,7 +708,7 @@ static void handle_hid_service_event(u8, u16, u8* packet, u16)
     }
     switch (hci_event_gattservice_meta_get_subevent_code(packet)) {
     case GATTSERVICE_SUBEVENT_HID_REPORT: {
-        // from the report ID, which the client inserts even if the reports have none
+        // the client puts the report ID first, even if the reports have none
         u32 slot = slot_of(gattservice_subevent_hid_report_get_hids_cid(packet), true);
         const u8* report = gattservice_subevent_hid_report_get_report(packet);
         u32 length = gattservice_subevent_hid_report_get_report_len(packet);
@@ -690,22 +719,9 @@ static void handle_hid_service_event(u8, u16, u8* packet, u16)
         handle_report(slot, report, length);
         break;
     }
-    case GATTSERVICE_SUBEVENT_HID_SERVICE_CONNECTED: {
-        u16 cid = gattservice_subevent_hid_service_connected_get_hids_cid(packet);
-        Connection* connection = connection_of(cid, true);
-        if (!connection) {
-            break;
-        }
-        const Pairing* pairing = le_pairing_of(connection->link.handle);
-        if (gattservice_subevent_hid_service_connected_get_status(packet) != ERROR_CODE_SUCCESS || !pairing) {
-            MITE_LOGW("Bluetooth device %s: No HID service", bd_addr_to_str(connection->link.address));
-            gap_disconnect(connection->link.handle);
-        } else {
-            connect_gamepad(*connection, hids_host_descriptor_storage_get_descriptor_data(cid, 0),
-                hids_host_descriptor_storage_get_descriptor_len(cid, 0), pairing->vid);
-        }
+    case GATTSERVICE_SUBEVENT_HID_SERVICE_CONNECTED:
+        handle_hid_service_connected(packet);
         break;
-    }
     }
 }
 
@@ -760,7 +776,7 @@ MITE_COLD static void handle_inquiry_result(const u8* packet)
 {
     u32 cod = gap_event_inquiry_result_get_class_of_device(packet);
     u32 kind = cod & COD_MINOR_KIND_MASK;
-    Connection* connection = free_connection();
+    Connection* connection = connection_to_pair();
     if (bt.pairing != BLUETOOTH_PAIRING_SEARCHING || (cod & COD_MAJOR_MASK) != COD_MAJOR_PERIPHERAL ||
         (kind != COD_MINOR_JOYSTICK && kind != COD_MINOR_GAMEPAD) || !connection) {
         return;
@@ -780,7 +796,7 @@ MITE_COLD static void handle_inquiry_result(const u8* packet)
 MITE_COLD static void handle_advertising_report(const u8* packet)
 {
     if (bt.pairing != BLUETOOTH_PAIRING_SEARCHING || gap_event_advertising_report_get_advertising_event_type(packet) != ADV_IND ||
-        !free_connection()) {
+        !connection_to_pair()) {
         return;
     }
     bool discoverable = false;
@@ -830,7 +846,7 @@ MITE_COLD static void handle_le_connection(const u8* packet)
     if (bt.pairing == BLUETOOTH_PAIRING_CONNECTING && bt.pairing_le && bd_addr_cmp(address, bt.pairing_address) == 0) {
         bt.pairing_handle = handle;
     }
-    Connection* connection = connection_of(0, false);
+    Connection* connection = free_connection();
     if (!connection) {
         gap_disconnect(handle);
         return;
@@ -858,23 +874,11 @@ MITE_COLD static void handle_le_disconnection(hci_con_handle_t handle)
     write_pairings();
 }
 
-static void handle_packet(u8 type, u16, u8* packet, u16)
+MITE_COLD static void handle_event(const u8* packet)
 {
-    if (type != HCI_EVENT_PACKET) {
-        return;
-    }
     switch (hci_event_packet_get_type(packet)) {
     case HCI_EVENT_HID_META:
-        if (hci_event_hid_meta_get_subevent_code(packet) == HID_SUBEVENT_REPORT) {
-            // after the HID header: an input report (DATA)
-            const u8* report = hid_subevent_report_get_report(packet);
-            u32 length = hid_subevent_report_get_report_len(packet);
-            if (length != 0 && report[0] == 0xA1) {
-                handle_report(slot_of(hid_subevent_report_get_hid_cid(packet), false), report + 1, length - 1);
-            }
-        } else {
-            handle_hid_event(packet);
-        }
+        handle_hid_event(packet);
         break;
     case BTSTACK_EVENT_STATE:
         if (btstack_event_state_get_state(packet) == HCI_STATE_WORKING) {
@@ -981,9 +985,9 @@ static void handle_packet(u8 type, u16, u8* packet, u16)
         break;
     }
     case HCI_EVENT_AUTHENTICATION_COMPLETE: {
-        // A gamepad that refuses the board's key (e.g. paired with another host since): the board forgets
-        // it, so that they can pair again. Unless the gamepad says it has none, only while pairing with it,
-        // as other failures shouldn't lose a pairing.
+        // The board forgets a gamepad that has no key for it (e.g. paired with another host since), so
+        // that they can pair again. Other failures forget it only while pairing with it, so as not to lose
+        // a pairing otherwise.
         u8 status = hci_event_authentication_complete_get_status(packet);
         const hci_connection_t* connection = hci_connection_for_handle(hci_event_authentication_complete_get_connection_handle(packet));
         if (status == ERROR_CODE_SUCCESS || !connection) {
@@ -1021,6 +1025,24 @@ static void handle_packet(u8 type, u16, u8* packet, u16)
     }
 }
 
+// Classic reports, in RAM: the other events run from flash
+static void handle_packet(u8 type, u16, u8* packet, u16)
+{
+    if (type != HCI_EVENT_PACKET) {
+        return;
+    }
+    if (hci_event_packet_get_type(packet) != HCI_EVENT_HID_META || hci_event_hid_meta_get_subevent_code(packet) != HID_SUBEVENT_REPORT) {
+        handle_event(packet);
+        return;
+    }
+    // after the HID header: an input report (DATA)
+    const u8* report = hid_subevent_report_get_report(packet);
+    u32 length = hid_subevent_report_get_report_len(packet);
+    if (length != 0 && report[0] == 0xA1) {
+        handle_report(slot_of(hid_subevent_report_get_hid_cid(packet), false), report + 1, length - 1);
+    }
+}
+
 static u32 poll_interval(bool latch)
 {
     return bt.links == 0 && !bt.pairing_wanted ? IDLE_POLL_INTERVAL_US : latch ? LATCH_POLL_INTERVAL_US
@@ -1031,6 +1053,20 @@ MITE_IRQ_ON_CORE0 static void wake(uint alarm)
 {
     hardware_alarm_set_target(alarm, delayed_by_us(get_absolute_time(), poll_interval(false)));
     gamepad_wake();
+}
+
+// A pairing that stalls starts over: the connection ending (or an LE connection canceled) fails it,
+// and searching resumes
+MITE_COLD static void restart_pairing()
+{
+    if (bt.pairing_handle != HCI_CON_HANDLE_INVALID) {
+        MITE_LOGI("Bluetooth device %s: Pairing again", bd_addr_to_str(bt.pairing_address));
+        gap_disconnect(bt.pairing_handle);
+        bt.pairing_handle = HCI_CON_HANDLE_INVALID;
+    } else if (bt.pairing_le) {
+        gap_connect_cancel();
+    }
+    bt.connecting_since_us = time_us_32();
 }
 
 MITE_NEVER_INLINE void bluetooth_update(bool latch)
@@ -1046,16 +1082,8 @@ MITE_NEVER_INLINE void bluetooth_update(bool latch)
     if (bt.auto_connect_due) {
         auto_connect();
     }
-    // The connection ending (or an LE connection canceled) then fails it, and searching resumes
     if (bt.pairing == BLUETOOTH_PAIRING_CONNECTING && time_us_32() - bt.connecting_since_us > PAIRING_TIMEOUT_US) {
-        if (bt.pairing_handle != HCI_CON_HANDLE_INVALID) {
-            MITE_LOGI("Bluetooth device %s: Pairing again", bd_addr_to_str(bt.pairing_address));
-            gap_disconnect(bt.pairing_handle);
-            bt.pairing_handle = HCI_CON_HANDLE_INVALID;
-        } else if (bt.pairing_le) {
-            gap_connect_cancel();
-        }
-        bt.connecting_since_us = time_us_32();
+        restart_pairing();
     }
 }
 
@@ -1106,8 +1134,8 @@ MITE_COLD void bluetooth_start(bool storage)
     gap_set_link_supervision_timeout(8000);
     gap_ssp_set_auto_accept(false);
     gap_set_page_scan_type(PAGE_SCAN_MODE_INTERLACED); // connects faster
-    // LE: scanning half the time (in 0.625 ms units), reports every 7.5 ms (in 1.25 ms units), as the
-    // controller picks the longest interval allowed, and a 5 s supervision timeout (in 10 ms units)
+    // LE: scanning half the time (in 0.625 ms units), reports every 7.5 ms, the shortest interval (in
+    // 1.25 ms units), and a 5 s supervision timeout (in 10 ms units)
     gap_set_scan_params(0, 96, 48, 0);
     gap_set_connection_parameters(96, 48, 6, 6, 0, 500, 0, 0);
     gap_connectable_control(1);
@@ -1148,7 +1176,7 @@ bool bluetooth_on()
     return bt.working;
 }
 
-u32 bluetooth_gamepad_count()
+MITE_COLD u32 bluetooth_gamepad_count()
 {
     u32 count = 0;
     for (const BluetoothGamepad& gamepad : bt.gamepads) {

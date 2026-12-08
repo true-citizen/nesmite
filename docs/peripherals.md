@@ -140,8 +140,8 @@ A gamepad that goes out of range can reconnect only once the board drops its old
 board does after 5 s of silence instead of the Bluetooth default of 20 s.
 
 A BLE gamepad reconnects by advertising: the radio connects to the paired ones on its own, from a
-whitelist. Its reports come once per connection interval, for which the board asks 7.5 ms, as the
-radio picks the longest allowed.
+whitelist. Its reports come once per connection interval, for which the board asks 7.5 ms, the
+shortest that the chip supports.
 
 ### Cost on core 0
 
@@ -169,10 +169,10 @@ The Bluetooth stack is pared down to save RAM, which is scarce on the RP2040 (`b
   waiting packets a buffer at a time until none is left, or reports would pile up on the chip.
 * **No GATT server buffers.** The board only reads from gamepads, so it never needs them.
 * **Report descriptors in a spare driver buffer.** The CYW43 driver sends every transfer through a 2
-  KiB buffer, but only Wi-Fi traffic and the startup commands need all of it. Once Wi-Fi is up,
-  Bluetooth uses only the first 64 bytes. The rest holds the driver's temporary allocations while it
-  loads the Bluetooth firmware, since the firmware has no heap, and then the report descriptors,
-  which have been under 400 bytes each so far.
+  KiB buffer, but only the chip startup needs all of it: after that, Bluetooth uses only the first
+  64 bytes. The rest holds the driver's temporary allocations while it loads the Bluetooth firmware,
+  since the firmware has no heap, and then the report descriptors, which have been under 400 bytes
+  each so far.
 
 ## NES gamepads
 

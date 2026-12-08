@@ -96,34 +96,40 @@ void cyw43_hci_poll()
         auto length_at = [&](u32 at) {
             return data[at] | data[at + 1] << 8 | data[at + 2] << 16;
         };
+        auto packet_size = [&](u32 at) {
+            return HEADER_SIZE + ((length_at(at) + 3) & ~3u);
+        };
         u32 used = 0; // the complete packets
-        while (used + HEADER_SIZE <= size && used + HEADER_SIZE + ((length_at(used) + 3) & ~3u) <= size) {
-            used += HEADER_SIZE + ((length_at(used) + 3) & ~3u);
+        while (used + HEADER_SIZE <= size && used + packet_size(used) <= size) {
+            used += packet_size(used);
         }
         // The first packet is incomplete or too large for the buffer. One too large is skipped once it has
         // fully arrived.
         if (used == 0) {
-            u32 packet = HEADER_SIZE + ((length_at(0) + 3) & ~3u);
+            u32 packet = packet_size(0);
             if (packet <= RX_CAPACITY || (packet > available && packet < RING_SIZE)) {
                 return;
             }
             MITE_LOGW("Bluetooth: dropped a packet of %u bytes", (uint)length_at(0));
             used = min(packet, available); // the whole ring if the length is corrupt
         }
-        // The ring space back first, as handling a packet may send one. The chip is told only after a
-        // quarter of the ring, as that moves the window away and back: it may not see the space before.
+        // The ring space back first, as handling a packet may send one. Telling the chip moves the window
+        // away and back, so it's told only once a quarter of the ring is free: until then, it may not see
+        // the space.
         u32 end = (start + used) & (RING_SIZE - 1);
         cyw43_write_reg_u32(&chip(), BACKPLANE_FUNCTION, window(hci.ram_base + RING_OFFSETS + 12), end);
         if (((end - hci.signaled) & (RING_SIZE - 1)) >= RING_SIZE / 4) {
             hci.signaled = end;
             cybt_toggle_bt_intr();
         }
+        // the length first: BTstack may write events over the header
         for (u32 at = 0; at + HEADER_SIZE <= used;) {
             u32 length = length_at(at);
+            u32 next = at + packet_size(at);
             if (length <= HCI_INCOMING_PACKET_BUFFER_SIZE) {
                 hci.handler(data[at + 3], &data[at + HEADER_SIZE], (u16)length);
             }
-            at += HEADER_SIZE + ((length + 3) & ~3u);
+            at = next;
         }
         if (used == available) {
             return;
@@ -131,7 +137,7 @@ void cyw43_hci_poll()
     }
 }
 
-// The chip firmware, in its flash area, as device.py writes it
+// The chip firmware, in its flash area, as device.py or the UF2 writes it
 MITE_COLD static bool wireless_firmware_valid()
 {
     auto& header = *reinterpret_cast<const WirelessFirmwareHeader*>(WIRELESS_FIRMWARE_BASE);
@@ -197,9 +203,8 @@ const hci_transport_t* cyw43_hci_transport()
     return &TRANSPORT;
 }
 
-// Every transfer goes through this driver buffer, but only Wi-Fi traffic and the startup commands fill
-// it. Once Wi-Fi is up, before the Bluetooth firmware is sent, only Bluetooth transfers remain, and
-// they come in small blocks.
+// Every transfer goes through this driver buffer, but only the chip startup fills it: once the Wi-Fi
+// core runs, before the Bluetooth firmware is sent, only Bluetooth transfers remain, in small blocks.
 static_assert(CYW43_BUS_MAX_BLOCK_SIZE + CYW43_HCI_SPARE_SIZE <= sizeof(cyw43_int_t::spid_buf));
 
 u8* cyw43_hci_spare()

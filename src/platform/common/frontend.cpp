@@ -78,8 +78,8 @@ MITE_COLD bool Frontend::run_home(u8 buttons)
     if (action == HOME_RETURN_TO_BOOTLOADER) {
         return_to_bootloader();
     }
-    if (action == HOME_PAIR_BLUETOOTH || action == HOME_STOP_PAIRING) {
-        pair_bluetooth(action == HOME_PAIR_BLUETOOTH);
+    if (action == HOME_START_PAIRING || action == HOME_STOP_PAIRING) {
+        pair_bluetooth(action == HOME_START_PAIRING);
     }
     if (action == HOME_FORGET_PAIRINGS) {
         forget_bluetooth_pairings();

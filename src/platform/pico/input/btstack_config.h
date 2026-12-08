@@ -17,10 +17,10 @@
 #define MAX_NR_CONTROLLER_ACL_BUFFERS 3
 #define HCI_RESET_RESEND_TIMEOUT_MS   1000
 
-// Two gamepads at a time. Over Classic, each with an L2CAP channel for control
-// and one for reports, and an SDP query for its report descriptor and vendor; the SDP server channel
-// for their queries, its service, and the two HID ones. Over LE, each with a GATT client, a HID service
-// client (the first service only) and a Security Manager lookup.
+// Two gamepads at a time. Over Classic, L2CAP channels for the control and reports of each, one for
+// the SDP queries (report descriptors, vendors) and one for the SDP server, which the gamepads query;
+// L2CAP services for that server and the two HID channels. Over LE, each with a GATT client, a HID
+// service client (the first service only) and a Security Manager lookup.
 #define MAX_NR_HCI_CONNECTIONS      2
 #define MAX_NR_HID_HOST_CONNECTIONS 2
 #define MAX_NR_GATT_CLIENTS         2

@@ -17,9 +17,9 @@ if [ "$1" = -v ] || [ "$1" = --verbose ]; then
 fi
 
 # Between them, they build every video and audio output (HDMI from the PIO and from the HSTX), the
-# TLV320 codec, the USB gamepads on both USB ports and on both chips, the Bluetooth gamepads on both chips, a
-# pico-bootLoader build, and all three cores. RISC-V checks that the mapper code fits its slot, and
-# its HSTX build that the core 1 code fits scratch X, where each is largest.
+# TLV320 codec, the USB gamepads on both USB ports and on both chips, the Bluetooth gamepads on both
+# chips, a pico-bootLoader build, and all three cores. RISC-V checks that the mapper code fits its
+# slot, and its HSTX build that the core 1 code fits scratch X, where each is largest.
 builds="${*:-debug release checked
     waveshare_rp2040_pizero_hdmi_piousb waveshare_rp2350_pizero_hdmi
     waveshare_rp2350_pizero_riscv_hdmi waveshare_rp2350_pizero_riscv_composite pico_composite

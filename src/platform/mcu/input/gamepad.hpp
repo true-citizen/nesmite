@@ -13,6 +13,7 @@ namespace mite {
 
 inline constexpr u32 GAMEPAD_SLOTS = 2;
 
+// With storage, Bluetooth gamepads may pair (bluetooth_start())
 void gamepad_start(bool storage);
 
 // Handles the pending USB events, taking the gamepads' reports and asking for the next ones: call it

@@ -94,7 +94,7 @@ protected:
     {
     }
 
-    // HOME_PAIR_BLUETOOTH (on) and HOME_STOP_PAIRING
+    // HOME_START_PAIRING (on) and HOME_STOP_PAIRING
     virtual void pair_bluetooth(bool)
     {
     }

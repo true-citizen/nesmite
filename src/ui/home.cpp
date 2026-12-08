@@ -549,7 +549,7 @@ MITE_COLD HomeAction Home::update(u8 raw_buttons, Settings& settings)
         }
         notice_ = NOTICE_BT_PAIRING;
         notice_frames_ = 0;
-        return HOME_PAIR_BLUETOOTH;
+        return HOME_START_PAIRING;
     }
     return HOME_NONE;
 }
