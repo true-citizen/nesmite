@@ -29,7 +29,7 @@ static char log_level_tag(LogLevel level)
 
 namespace mite::detail {
 
-void log_impl(LogLevel level, const char* format, ...)
+MITE_COLD void log_impl(LogLevel level, const char* format, ...)
 {
 #ifdef MITE_MCU
     static char s_buf[128];

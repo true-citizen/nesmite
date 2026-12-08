@@ -37,7 +37,7 @@ MITE_COLD void fail(const char* format, ...)
     stop(STATUS_ERROR);
 }
 
-void log_output(LogLevel, const char* line, size_t size)
+MITE_COLD void log_output(LogLevel, const char* line, size_t size)
 {
     stdio_put_string(line, (int)size, false, true);
 }

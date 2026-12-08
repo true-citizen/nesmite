@@ -1,6 +1,7 @@
 #pragma once
 
 #include <emu/common.hpp>
+#include <array>
 #include <cstdint>
 
 namespace mite {
@@ -20,8 +21,9 @@ enum NesPaletteId : u8
 // The colors on a line: the 64 NES colors, then the UI colors (for Home), up to 254 (0xFF is none)
 inline constexpr u32 NES_COLORS = 64;
 
-// The colors of the palette in use, as RGB: the NES's 64 (FBX Smooth until another is selected)
-extern const u32* nes_palette;
+// The colors of the palette in use, as RGB: the NES's 64 (FBX Smooth until another is selected),
+// copied from the palettes kept with the cold code
+extern std::array<u32, NES_COLORS> nes_palette;
 extern NesPaletteId selected_nes_palette;
 // The UI's colors, from NES_COLORS, as RGB (select_home_palette())
 extern const u32* ui_palette;

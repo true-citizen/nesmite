@@ -65,7 +65,11 @@
 
 // Firmware: for constants read rarely, kept in flash with the cold code.
 // Not for inline variables (see the hot data's tags).
+#ifdef MITE_MCU
 #define MITE_COLD_RODATA __attribute__((section(".rodata.cold." MITE_UNIQUE_NAME)))
+#else
+#define MITE_COLD_RODATA // on the PC, constants holding pointers need a writable section (relocations)
+#endif
 
 // For extern "C" definitions used outside the C++ code (TinyUSB callbacks, names read by
 // scripts/device.py): the firmware's link drops or hides everything else main() doesn't reach.

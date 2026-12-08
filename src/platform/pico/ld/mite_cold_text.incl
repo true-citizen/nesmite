@@ -31,10 +31,9 @@ SECTIONS
         *(.rodata._ZN4miteL12MAPPER_TYPESE)
         /* MITE_COLD_RODATA's */
         *(.rodata.cold.*)
-        /* The C++ code's string literals, read by cold code, apart from a few setup and error paths.
-           LTO gathers them in its object's section; the mappers' sources, built without LTO (and
-           all sources in Debug), have theirs. The C code's stay in RAM, as the SDK's panic messages
-           may be needed anytime. */
+        /* The C++ string literals, read by cold code, apart from a few setup and error paths.
+           LTO gathers them in the section of its object; the mappers' sources, built without LTO (and
+           all sources in Debug), have theirs. Those of the C code, a few dozen bytes, stay in RAM. */
         __cold_strings_start = .;
         *.lto.o(.rodata.str1.*)
         *.cpp.o*(.rodata.str1.*)

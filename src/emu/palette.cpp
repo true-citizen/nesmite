@@ -1,9 +1,10 @@
 #include <emu/palette.hpp>
+#include <cstring>
 
 namespace mite {
 
 // The NES colors as RGB
-static constexpr u32 NES_PALETTE_COLORS[PALETTE_NES_SIGNAL][64] = {
+static constexpr u32 NES_PALETTE_COLORS[PALETTE_NES_SIGNAL][NES_COLORS] MITE_COLD_RODATA = {
     // FBX Smooth
     {
         0x6A6D6A,
@@ -417,14 +418,14 @@ static_assert([] {
     return true;
 }());
 
-constinit const u32* nes_palette = NES_PALETTE_COLORS[PALETTE_FBX_SMOOTH];
+constinit std::array<u32, NES_COLORS> nes_palette = std::to_array(NES_PALETTE_COLORS[PALETTE_FBX_SMOOTH]);
 constinit NesPaletteId selected_nes_palette = PALETTE_FBX_SMOOTH;
 constinit const u32* ui_palette = nullptr;
 
 MITE_COLD void select_nes_palette(NesPaletteId id)
 {
     selected_nes_palette = id;
-    nes_palette = NES_PALETTE_COLORS[id == PALETTE_NES_SIGNAL ? PALETTE_FBX_COMPOSITE_DIRECT : id];
+    memcpy(nes_palette.data(), NES_PALETTE_COLORS[id == PALETTE_NES_SIGNAL ? PALETTE_FBX_COMPOSITE_DIRECT : id], sizeof(nes_palette));
 }
 
 } // namespace mite

@@ -28,7 +28,7 @@ extern "C" byte __mapper_slot[];
 
 MITE_COLD void frontend_load_mapper_code(MapperFamily family)
 {
-    static constexpr const byte* GROUPS[][2] = {
+    static constexpr const byte* GROUPS[][2] MITE_COLD_RODATA = {
         {__load_start_mapper_other, __load_stop_mapper_other},
         {__load_start_mapper_mmc3, __load_stop_mapper_mmc3},
         {__load_start_mapper_mmc5, __load_stop_mapper_mmc5},

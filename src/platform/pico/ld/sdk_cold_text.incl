@@ -7,6 +7,11 @@
 *hardware_pio/pio.c.o*(.text.pio_add_program .text.pio_add_program_at_offset .text.pio_sm_init
     .text.pio_sm_set_consecutive_pindirs .text.pio_sm_claim)
 *hardware_timer/timer.c.o*(.text.timer_hardware_alarm_set_callback .text.timer_hardware_alarm_claim_unused)
+/* Logging, whose formats are in flash already (MITE_COLD_RODATA) */
+*pico_printf/printf.c.o*(.text .text.* .rodata .rodata.*)
+*pico_stdio/stdio.c.o*(.text .text.* .rodata .rodata.*)
+*pico_stdio_rtt/stdio_rtt.c.o*(.text .text.*)
+*SEGGER_RTT.c.o*(.text .text.* .rodata .rodata.*)
 /* The SD card SPI driver, used only between frames, and the string functions that only cold code
    calls */
 *hardware_spi/spi.c.o*(.text .text.* .time_critical.*)

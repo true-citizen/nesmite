@@ -166,17 +166,17 @@ flash whenever it changed, which most new builds do.
 ### Cold code
 
 Setup, reset, save states and error paths (`.text.unlikely`, where `MITE_COLD` puts them) run from
-flash. So do the host setup of TinyUSB and PIO-USB, FatFs, and the SDK setup calls, which the
-`ld/*_cold_text.incl` scripts pick by name.
+flash. So do the host setup of TinyUSB and PIO-USB, FatFs, the SDK setup calls and logging, which
+the `ld/*_cold_text.incl` scripts pick by name.
 
 The Bluetooth stack (BTstack and the CYW43 driver) runs from flash too. What runs on every poll
 stays in RAM (the SPI transfers, the run loop), and so do the small functions that each report calls
 from many places, listed in `ld/sdk_bluetooth.incl`: from flash, they tripled the cost of a report.
 
-The log messages' formats and the C++ code's string literals (about 3 KiB) are kept there too,
-because only setup and error paths read them. A linker check fails the build if it doesn't find
-them, which catches a renamed LTO object or GCC section. The C code's strings stay in SRAM, because
-the SDK's panic messages may be needed at any time.
+The log formats, the C++ string literals (about 3 KiB) and the constants that only menus and setup
+read (`MITE_COLD_RODATA`) are kept there too. A linker check fails the build if it doesn't find the
+string literals, which catches a renamed LTO object or GCC section. The palette in use is copied to
+SRAM, as core 1 reads it.
 
 Code that runs while flash is unreadable or out of spec must do without all of this: the interrupt
 handlers, core 1, and the clock change ([Flash](#flash)).

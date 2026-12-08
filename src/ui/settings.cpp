@@ -70,7 +70,7 @@ static constexpr const char* BT_PAIRING_TIP[] = {"PAIRS A BLUETOOTH GAMEPAD."};
 // The PC, which has none of these audio outputs, keeps one volume under the old key
 #define MITE_BOARD_KEY(name) .key = AUDIO_OUTPUTS_OFFERED != 0 ? name : nullptr
 #define MITE_VOLUME(output)  .offset = offsetof(Settings, volumes) + output, .size = 1, .label = "VOLUME", .max_value = MAX_VOLUME, MITE_TIP(VOLUME_TIP)
-constexpr SettingEntry SETTING_ENTRIES[SETTING_COUNT] = {
+constexpr SettingEntry SETTING_ENTRIES[SETTING_COUNT] MITE_COLD_RODATA = {
     {MITE_FIELD(palette), .previewable = true, .label = "COLOR PALETTE", .max_value = PALETTES_OFFERED - 1, .value_names = PALETTE_NAMES, .value_labels = PALETTE_LABELS},
     {MITE_FIELD(crt_red_push), .previewable = true, .label = "CRT COLORS", MITE_CHOICE(BOOL_NAMES, CRT_COLORS_LABELS), MITE_TIP(CRT_COLORS_TIP)},
     {MITE_FIELD(resolution), .home_only = true, .label = "RESOLUTION", MITE_CHOICE(RESOLUTION_NAMES, RESOLUTION_LABELS), MITE_TIP(RESOLUTION_TIP)},
