@@ -1125,11 +1125,20 @@ void apu_set_audio_rate(u32 cycles_per_sample_q16)
     synth.next_cycles_per_sample = cycles_per_sample_q16;
 }
 
-Span<const s16> apu_mixed_audio_samples()
+static Span<const s16> drain_mixed_samples()
 {
     u32 count = synth.sample_count;
     synth.sample_count = 0;
     return {audio_samples, count};
+}
+
+Span<const s16> apu_mixed_audio_samples()
+{
+    // the cart's sound too, which spreads its cost over frequent drains
+    if (expansion_audio) [[unlikely]] {
+        mapper->catch_up_audio(emu_device_time() - 1);
+    }
+    return drain_mixed_samples();
 }
 
 Span<const s16> apu_audio_samples()
@@ -1141,7 +1150,7 @@ Span<const s16> apu_audio_samples()
     mix_samples(time);
     synth.samples_per_cycle = synth.next_samples_per_cycle;
     synth.cycles_per_sample = synth.next_cycles_per_sample;
-    return apu_mixed_audio_samples();
+    return drain_mixed_samples();
 }
 
 //

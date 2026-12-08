@@ -230,6 +230,9 @@ frontend plays the samples is in [audio_output.md](audio_output.md).
   Drain it at least once per frame. A frontend that doesn't gets its last samples overwritten, but
   doesn't crash. Resets and state loads need no call from the frontend.
 * **Frontends drain in `frontend_end_frame()`**, in every mode, so benchmarks include the synthesis.
+* **The cart's sound** is also synthesized by `emu_mixed_audio_samples()`, which the board calls
+  every 8 lines, to spread its cost. At each mix alone, VRC7 sound took the RP2040 longer than its
+  lead ([firmware.md](firmware.md#two-cores-one-frame-buffer)), leaving scanlines unwritten.
 
 
 ## Differences from hardware

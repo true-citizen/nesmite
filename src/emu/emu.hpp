@@ -74,7 +74,8 @@ void emu_set_audio_rate(u32 cycles_per_sample_q16);
 Span<const s16> emu_audio_samples();
 
 // Drains only the samples already mixed, which the emulator does at least every quarter frame (up to
-// 200 samples at 48 kHz): much cheaper than emu_audio_samples(), which renders up to now.
+// 200 samples at 48 kHz): much cheaper than emu_audio_samples(), which renders up to now. Also
+// synthesizes the cart's sound, so that frequent calls spread its cost.
 Span<const s16> emu_mixed_audio_samples();
 
 // Save states are streamed and compressed, so that they needn't fit in memory at once. Only
