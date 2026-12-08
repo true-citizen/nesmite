@@ -7,9 +7,9 @@
 namespace mite {
 
 // The flash, from its start (or after pico-bootLoader's 512 KiB, MITE_PICO_BOOTLOADER): the loader
-// (8 KiB, loader.cpp), the cold code (248 KiB, ld/code_in_flash/), the installed firmware
-// (192 KiB), the ROM header DB (nes20_db.hpp, with room to grow), the FDS BIOS (fds.hpp), and up to
-// the end, the ROM cache (rom_cache.hpp). scripts/device.py mirrors the layout.
+// (8 KiB, loader.cpp), the cold code (248 KiB, mite_cold_text.incl), the installed
+// firmware (192 KiB), the ROM header DB (nes20_db.hpp, with room to grow), the FDS BIOS (fds.hpp),
+// and up to the end, the ROM cache (rom_cache.hpp). scripts/device.py mirrors the layout.
 inline constexpr u32 FLASH_START = XIP_BASE + MITE_FLASH_OFFSET;
 inline constexpr u32 COLD_TEXT_BASE = FLASH_START + 0x2000;
 inline constexpr u32 IMAGE_BASE = FLASH_START + 0x40000;
@@ -46,7 +46,7 @@ static_assert(sizeof(ImageHeader) == PAGE_SIZE);
 #if MITE_FEATURE_BLUETOOTH
 // The wireless chip firmware (cyw43_hci.cpp), in the 256 KiB below the SDK board flash end, or
 // below what another program keeps there (FLASH_RESERVED_END): a header page, written last, then the
-// firmware, linked there (ld/code_in_flash/). The ROM cache ends below it.
+// firmware, linked there (sdk_bluetooth.incl). The ROM cache ends below it.
 inline constexpr u32 WIRELESS_FIRMWARE_BASE = MITE_WIRELESS_FIRMWARE_BASE;
 inline constexpr u32 WIRELESS_FIRMWARE_MAGIC = 0x46574D4E; // "NMWF"
 

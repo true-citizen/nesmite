@@ -19,8 +19,9 @@ FLASH_BASE = 0x10000000
 # after them
 PICO_BOOTLOADER_SIZE = 0x80000
 
-# Mirrors src/platform/pico/storage/image.hpp: the loader, the cold code (ld/code_in_flash/), the installed
-# firmware, the ROM header DB, the FDS BIOS, then the ROM cache (rom_cache.hpp) up to the flash's end
+# Mirrors src/platform/pico/storage/image.hpp: the loader, the cold code (mite_cold_text.incl), the
+# installed firmware, the ROM header DB, the FDS BIOS, then the ROM cache (rom_cache.hpp) up to the
+# end of flash
 LOADER_SIZE = 8 * 1024
 COLD_TEXT_BASE = 0x10002000
 COLD_TEXT_SIZE = 248 * 1024

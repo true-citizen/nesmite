@@ -1,0 +1,86 @@
+/* Cold code runs from flash, at COLD_TEXT_BASE (image.hpp, 248 KiB from 8 KiB after MITE_FLASH_OFFSET):
+   scripts/device.py writes it there when it changed. The area starts with a magic word (mirrored by
+   device.py), which marks it as the firmware's.
+
+   The mappers' code and read-only data (vtables, switch tables) are stored there too, in groups
+   that share a slot in SRAM, below MAPPER_SLOT_END and above RESIDENT_END (set by the chip's
+   script), where frontend_load_mapper_code() copies the cart's. They're matched by the class names
+   within their mangled section names (.rodata or .text: built without LTO for sections per
+   variable). Groups follow MapperFamily (emu/mapper/mapper.hpp): a mapper derived from
+   Mmc3Mapper<F> must be listed with that copy (F is the family's number in its mangled name), and
+   the linker rejects references between groups. The slot fits the largest group as RISC-V's linker
+   checks it, before relaxing calls (MAPPER_FAMILY_OTHER). */
+
+MEMORY
+{
+    COLD_TEXT(rx) : ORIGIN = 0x10002000 + MITE_FLASH_OFFSET, LENGTH = 248K
+    MAPPER_SLOT(rwx) : ORIGIN = MAPPER_SLOT_END - 6K, LENGTH = 6K
+}
+SECTIONS
+{
+    .cold_text :
+    {
+        LONG(0x54434D4E) /* "NMCT" */
+        *(.text.unlikely .text.unlikely.*)
+        /* The third-party code that only setup and the SD card run, listed by the scripts named after
+           it. They match objects by name: .o* also matches .obj on Windows */
+        INCLUDE "tinyusb_cold_text.incl"
+        INCLUDE "sdk_cold_text.incl"
+        INCLUDE "fatfs_cold_text.incl"
+        /* Only read when a game is opened */
+        *(.rodata._ZN4miteL12MAPPER_TYPESE)
+        /* MITE_COLD_RODATA's */
+        *(.rodata.cold.*)
+        /* The C++ code's string literals, read by cold code, apart from a few setup and error paths.
+           LTO gathers them in its object's section; the mappers' sources, built without LTO (and
+           all sources in Debug), have theirs. The C code's stay in RAM, as the SDK's panic messages
+           may be needed anytime. */
+        __cold_strings_start = .;
+        *.lto.o(.rodata.str1.*)
+        *.cpp.o*(.rodata.str1.*)
+        __cold_strings_end = .;
+    } > COLD_TEXT
+    OVERLAY : NOCROSSREFS
+    {
+        .mapper_mmc5 { *(.[rt]*4mite7Mapper5*) }
+        .mapper_mmc1 { *(.[rt]*4mite7Mapper1* .[rt]*4mite9Mapper105*) }
+        .mapper_mmc3 { *(.[rt]*4mite10Mmc3MapperILNS_12MapperFamilyE1E* .[rt]*4mite8Mapper48*) }
+        .mapper_mmc3_outer { *(.[rt]*4mite10Mmc3MapperILNS_12MapperFamilyE15E* .[rt]*4mite8Mapper47*
+            .[rt]*4mite9Mapper11[45]* .[rt]*4mite9Mapper121* .[rt]*4mite9Mapper189* .[rt]*4mite9Mapper196*
+            .[rt]*4mite9Mapper215* .[rt]*4mite9Mapper268*) }
+        .mapper_vrc { *(.[rt]*4mite8Mapper21* .[rt]*4mite8Mapper24* .[rt]*4mite8Mapper73*
+            .[rt]*4mite8Mapper75* .[rt]*4mite6VrcIrqILNS_12MapperFamilyE3E*) }
+        .mapper_vrc7 { *(.[rt]*4mite8Mapper85* .[rt]*4mite6Vrc7Fm*
+            .[rt]*4mite6VrcIrqILNS_12MapperFamilyE12E*) }
+        .mapper_bank_select { *(.[rt]*4mite8Mapper69* .[rt]*4mite9Mapper112*
+            .[rt]*4mite9Mapper206* .[rt]*4mite8Mapper76* .[rt]*4mite8Mapper95*
+            .[rt]*4mite9Mapper154* .[rt]*4mite8Mapper28*) }
+        .mapper_jy { *(.[rt]*4mite8Mapper90*) }
+        .mapper_latch { *(.[rt]*4mite8Mapper7[0278]* .[rt]*4mite8Mapper8[679]*
+            .[rt]*4mite8Mapper9[37]* .[rt]*4mite8Mapper30* .[rt]*4mite9Mapper111*
+            .[rt]*4mite11FlashMapper* .[rt]*4mite8Mapper4[16]* .[rt]*4mite9Mapper184*
+            .[rt]*4mite9Mapper177* .[rt]*4mite9Mapper22[78]* .[rt]*4mite9Mapper241*) }
+        .mapper_bank_regs { *(.[rt]*4mite8Mapper18* .[rt]*4mite8Mapper3[23]*
+            .[rt]*4mite8Mapper68* .[rt]*4mite8Mapper8[02]* .[rt]*4mite9Mapper156*
+            .[rt]*4mite9Mapper178* .[rt]*4mite9Mapper190*) }
+        .mapper_rambo { *(.[rt]*4mite8Mapper64*) }
+        .mapper_namco { *(.[rt]*4mite8Mapper19* .[rt]*4mite9Mapper210*) }
+        .mapper_cycle_irq { *(.[rt]*4mite8Mapper16* .[rt]*4mite8Mapper6[57]* .[rt]*4mite8Mapper91*
+            .[rt]*4mite8CycleIrq*) }
+        .mapper_sachen { *(.[rt]*4mite16SachenRegsMapper* .[rt]*4mite9Mapper132*
+            .[rt]*4mite9Mapper141* .[rt]*4mite9Mapper150*) }
+        .mapper_fk23 { *(.[rt]*4mite9Mapper176*) }
+        .mapper_fds { *(.[rt]*4mite8Mapper20*) }
+        .mapper_other { *(.[rt]*4mite[789]Mapper*) }
+    } > MAPPER_SLOT AT > COLD_TEXT
+    /* Over the slot's end, as most games don't use it: the groups with expansion audio stay below it
+       (check_mapper_groups.py), the others may overwrite it. */
+    .expansion_audio_bss (ORIGIN(MAPPER_SLOT) + LENGTH(MAPPER_SLOT) - SIZEOF(.expansion_audio_bss)) (NOLOAD) :
+    {
+        *(.bss.expansion_audio)
+    } > MAPPER_SLOT
+}
+__mapper_slot = ORIGIN(MAPPER_SLOT);
+ASSERT(RESIDENT_END <= ORIGIN(MAPPER_SLOT), "the firmware overflowed into the mapper slot")
+/* Unnoticed, a renamed object or section would only take the strings back to RAM */
+ASSERT(__cold_strings_start != __cold_strings_end, "the C++ code's string literals weren't found")

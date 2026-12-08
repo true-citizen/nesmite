@@ -1,0 +1,7 @@
+/* The SDK leaves this file empty, for projects: the core 0 stack at the top of RAM (sections_stack.incl) */
+__StackTop = ADDR(.stack_dummy) + SIZEOF(.stack_dummy);
+__StackBottom = ADDR(.stack_dummy);
+__StackLimit = __StackBottom;
+__HeapLimit = __StackBottom;
+ASSERT(__end__ <= __StackBottom, "data overflowed into the core 0 stack")
+ASSERT(MAPPER_SLOT_END <= __StackBottom, "the mapper slot overlaps the core 0 stack")

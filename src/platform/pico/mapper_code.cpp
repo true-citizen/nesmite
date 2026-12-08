@@ -6,7 +6,7 @@
 
 namespace mite {
 
-// Each group of mappers' code in flash, and the slot it runs from (ld/code_in_flash)
+// Each group of mapper code in flash, and the slot it runs from (mite_cold_text.incl)
 extern "C" const byte __load_start_mapper_other[], __load_stop_mapper_other[];
 extern "C" const byte __load_start_mapper_mmc3[], __load_stop_mapper_mmc3[];
 extern "C" const byte __load_start_mapper_mmc5[], __load_stop_mapper_mmc5[];

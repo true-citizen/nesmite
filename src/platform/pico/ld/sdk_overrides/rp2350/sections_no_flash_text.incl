@@ -4,9 +4,10 @@
    space the code leaves, zeroed by main.cpp. Cold code runs from flash instead (it's listed first
    to take it from .text). */
 
-/* the mappers' code runs at the end of SRAM0-3 */
+/* the mapper code runs at the end of SRAM0-3 */
 MAPPER_SLOT_END = 0x20040000;
-INCLUDE "section_flash_text.incl"
+INCLUDE "mite_cold_text.incl"
+INCLUDE "sdk_bluetooth.incl"
 INCLUDE "section_no_flash_text.incl"
 SECTIONS
 {

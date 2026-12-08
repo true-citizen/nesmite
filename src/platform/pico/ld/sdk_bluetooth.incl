@@ -1,0 +1,26 @@
+/* The Bluetooth stack (BTstack and the CYW43 driver, from the SDK), listed before .text to take it
+   from there: it runs from flash, except what runs on every poll (the run loop, the SPI transfers). */
+
+MEMORY
+{
+    WIRELESS_FIRMWARE(r) : ORIGIN = MITE_WIRELESS_FIRMWARE_BASE, LENGTH = 256K
+}
+SECTIONS
+{
+    /* The wireless chip firmware, in its own flash area (storage/image.hpp), after the header page
+       that device.py writes. Listed before the driver, which would take it. */
+    .wireless_firmware (ORIGIN(WIRELESS_FIRMWARE) + 256) :
+    {
+        __wireless_firmware_start = .;
+        *cyw43_ll.c.o*(.rodata.wb43439A0_7_95_49_00_combined)
+        *cybt_shared_bus.c.o*(.rodata.cyw43_btfw_43439)
+        __wireless_firmware_end = .;
+    } > WIRELESS_FIRMWARE
+    .cold_text_bluetooth :
+    {
+        EXCLUDE_FILE(*btstack_run_loop.c.o* *btstack_run_loop_embedded.c.o* *btstack_linked_list.c.o*)
+            */btstack/*(.text .text.* .rodata .rodata.*)
+        */cyw43-driver/*(.text .text.* .rodata .rodata.*)
+        EXCLUDE_FILE(*cyw43_bus_pio_spi.c.o*) */pico_cyw43_driver/*(.text .text.* .rodata .rodata.*)
+    } > COLD_TEXT
+}

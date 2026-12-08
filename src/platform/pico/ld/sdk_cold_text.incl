@@ -1,0 +1,17 @@
+/* The SDK and C library code that runs from flash, in .cold_text (mite_cold_text.incl), picked by
+   function or object: a renamed one stays in RAM. */
+
+/* The setup calls that cold code makes when an output or the USB host starts */
+*hardware_irq/irq.c.o*(.text.irq_add_shared_handler .text.irq_remove_handler
+    .text.irq_set_exclusive_handler)
+*hardware_pio/pio.c.o*(.text.pio_add_program .text.pio_add_program_at_offset .text.pio_sm_init
+    .text.pio_sm_set_consecutive_pindirs .text.pio_sm_claim)
+*hardware_timer/timer.c.o*(.text.timer_hardware_alarm_set_callback .text.timer_hardware_alarm_claim_unused)
+/* The SD card SPI driver, used only between frames, and the string functions that only cold code
+   calls */
+*hardware_spi/spi.c.o*(.text .text.* .time_critical.*)
+*libc_a-strchr.o(.text .text.*)
+*libc_a-strcmp.o(.text .text.*)
+*libc_a-strrchr.o(.text .text.*)
+*libc_a-memchr-stub.o(.text .text.*)
+*libc_a-memchr.o(.text .text.*)

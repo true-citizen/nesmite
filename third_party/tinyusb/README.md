@@ -15,7 +15,7 @@ Commit: `0b507f741f49849001cbf55520299ad031ce188a`
 current one. `scripts/compare_firmware.py` compares the firmware with the previous commit's
 (`scripts/build_reference.sh`). What depends on TinyUSB's internals:
 
-* `src/platform/pico/ld/code_in_flash/section_flash_text.incl` moves TinyUSB's setup code to flash
+* `src/platform/pico/ld/tinyusb_cold_text.incl` moves TinyUSB's setup code to flash
   by function name: a renamed or split function stays in RAM.
 * Code marked to run from RAM must land in `.text_time_critical`, not `.data`.
 * A new weak callback (`TU_ATTR_WEAK`) runs its default unless we implement it.

@@ -22,7 +22,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("objdump")
     parser.add_argument("elf")
-    parser.add_argument("script", help="section_flash_text.incl")
+    parser.add_argument("script", help="mite_cold_text.incl")
     args = parser.parse_args()
     objdump, elf, script = args.objdump, args.elf, args.script
     with open(script) as f:

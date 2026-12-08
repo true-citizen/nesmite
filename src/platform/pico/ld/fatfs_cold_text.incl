@@ -1,0 +1,5 @@
+/* FatFs, with its tables, in .cold_text (mite_cold_text.incl): the SD card is used only between
+   frames */
+
+*ff.c.o*(.text .text.* .rodata .rodata.*)
+*ffunicode.c.o*(.text .text.* .rodata .rodata.*)

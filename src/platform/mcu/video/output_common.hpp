@@ -71,7 +71,7 @@ struct LineCells final
     u32 glyph_y;
 };
 
-// On the RP2040, in a bank of their own (see ld/rp2040/)
+// On the RP2040, in a bank of their own (see ld/sdk_overrides/rp2040/)
 #define MITE_OUTPUT_BSS __attribute__((section(".bss.output")))
 
 extern Screen screen;

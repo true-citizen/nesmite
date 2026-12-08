@@ -166,8 +166,8 @@ flash whenever it changed, which most new builds do.
 ### Cold code
 
 Setup, reset, save states and error paths (`.text.unlikely`, where `MITE_COLD` puts them) run from
-flash. So do the host setup of TinyUSB and PIO-USB, FatFs, and the SDK setup calls, which
-`section_flash_text.incl` picks by name.
+flash. So do the host setup of TinyUSB and PIO-USB, FatFs, and the SDK setup calls, which the
+`ld/*_cold_text.incl` scripts pick by name.
 
 The Bluetooth stack (BTstack and the CYW43 driver) runs from flash too, report handling included:
 with a gamepad streaming, the difference wasn't measurable. Only the code that runs on every poll
