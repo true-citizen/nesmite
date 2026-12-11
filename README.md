@@ -12,8 +12,8 @@ supports boards in the Raspberry Pi Pico (RP2040) / Pico 2 (RP2350) family.
 * Fits your setup:
   - **modern**: HDMI output with USB gamepads
   - **portable**: LCD display on your custom PCB
-  - **retro**: composite video for CRT TV with NES controllers and a light gun
-  - **mixed**: PCBs with HDMI and NES controllers
+  - **retro**: composite video for CRT TV with classic NES controllers and a light gun
+  - **mixed**: PCBs with HDMI and classic NES controllers
 * Adds virtually **zero lag** (around 0.5 ms) compared to a real NES. Your display and gamepad will
   be the limiting factors.
 * Quality-of-life: **save states, slow-motion, fast-forward, NES CPU "overclock" for smoother
@@ -107,11 +107,11 @@ The following USB controllers have been tested:
 
 Generic HID and XInput gamepads should also work. Use a hub to connect multiple controllers.
 
-On the Pico W and Pico 2 W, the DualShock 4, the DualSense and the Xbox One controller (model 1708,
-on any firmware) also pair over Bluetooth.
-
 NESmite polls USB devices at 500 Hz, but the actual latency depends on your gamepad. Check
 [Gamepadla's latency tiers](https://gamepadla.com/tier/#latency).
+
+The Xbox One controller (Bluetooth version), DualShock 4, and DualSense can also be used wirelessly
+on the Raspberry Pi Pico W and Pico 2 W (needs the W-firmware).
 
 Up to two classic NES controllers are supported over GPIO. Input latency is indistinguishable from a
 real NES when using the classic controllers.

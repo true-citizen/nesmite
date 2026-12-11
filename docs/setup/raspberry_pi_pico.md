@@ -14,16 +14,15 @@ join the resistors before the video signal leaves for the TV.
 It depends on the display:
 
 * **HDMI** for modern TVs and monitors.
-* **Composite video** for CRT TVs. The sound then needs a circuit of its own: I2S or PWM.
+* **Composite video** for CRT TVs.
 
 | Setup | Pico | Pico W | Pico 2 | Pico 2 W |
 | --- | --- | --- | --- | --- |
 | HDMI | `nesmite_pico_hdmi.uf2` | `nesmite_pico_w_hdmi.uf2` | `nesmite_pico2_hdmi.uf2` | `nesmite_pico2_w_hdmi.uf2` |
 | Composite video | `nesmite_pico_composite.uf2` | `nesmite_pico_w_composite.uf2` | `nesmite_pico2_composite.uf2` | `nesmite_pico2_w_composite.uf2` |
 
-The W files support Bluetooth gamepads, which pair from Home: Settings, then BT PAIRING. The other
-files also run on the W boards, without Bluetooth.
-
+The W firmware supports [Bluetooth gamepads](#bluetooth-gamepads). If you don't plan on using
+Bluetooth, use the non-W firmware instead.
 
 ## Wiring
 
@@ -131,6 +130,14 @@ Plug a gamepad into the Pico's USB port through an OTG adapter. The board then n
 elsewhere: feed 5 V into the VBUS pin.
 
 For two-player games, plug a USB hub through the OTG adapter.
+
+### Bluetooth gamepads
+
+Needs the W firmware installed on a Pico W or Pico 2 W.
+
+For first time pairing, plug the controller over USB, then open Settings > BT pairing. Unplug the
+controller, then start the pairing sequence. The pairing is stored on SD card, so next time the
+controller will connect automatically.
 
 ### NES controllers and light gun
 
