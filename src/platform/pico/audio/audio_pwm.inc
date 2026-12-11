@@ -50,6 +50,11 @@ MITE_COLD static u32 pwm_period()
 
 MITE_COLD static void pwm_start()
 {
+#if MITE_FEATURE_AUDIO_I2S
+    // With its data low, a DAC clocked by PWM on shared pins plays silence
+    gpio_init(I2S_DATA_GPIO);
+    gpio_set_dir(I2S_DATA_GPIO, GPIO_OUT);
+#endif
     auto& a = pwm;
     memset(&a, 0, sizeof(a));
     a.ramp = RAMP_FEEDS;
@@ -123,6 +128,9 @@ MITE_COLD static void pwm_stop()
     }
     gpio_deinit(PWM_LEFT_GPIO);
     gpio_deinit(PWM_RIGHT_GPIO);
+#if MITE_FEATURE_AUDIO_I2S
+    gpio_deinit(I2S_DATA_GPIO);
+#endif
 }
 
 // Fills the words up to the one the DMA reads next, a sample's at a time.

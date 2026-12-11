@@ -29,13 +29,14 @@ MITE_COLD static u32 i2s_divider()
     return (u32)(((u64)output_timing().frame_cycles * 256 + SAMPLES_PER_FRAME * 32) / (SAMPLES_PER_FRAME * 64));
 }
 
-// Releases the clocks (audio_output_select() holds the data low)
+// Releases the pins
 MITE_COLD static void i2s_stop()
 {
     hw_clear_bits(&I2S_PIO->ctrl, 1u << I2S_SM);
     pio_remove_program(I2S_PIO, &audio_i2s_program, i2s.offset);
-    gpio_deinit(I2S_CLOCK_GPIO);
-    gpio_deinit(I2S_CLOCK_GPIO + 1);
+    for (u32 gpio : {I2S_DATA_GPIO, I2S_CLOCK_GPIO, I2S_CLOCK_GPIO + 1}) {
+        gpio_deinit(gpio);
+    }
 #ifdef MITE_TLV320_GPIOS
     tlv320_stop();
 #endif

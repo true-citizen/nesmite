@@ -116,13 +116,6 @@ MITE_COLD bool audio_output_select(AudioOutput output)
     default:
         break;
     }
-#if MITE_FEATURE_AUDIO_I2S
-    // With its data low, a DAC clocked by PWM on shared pins plays silence.
-    if (path != AUDIO_PATH_I2S) {
-        gpio_init(I2S_DATA_GPIO);
-        gpio_set_dir(I2S_DATA_GPIO, GPIO_OUT);
-    }
-#endif
     a.playing.store(path, std::memory_order_release);
     return started;
 }
