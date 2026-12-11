@@ -96,6 +96,17 @@ inline u32 output_frame_cycles()
 
 void output_start();
 
+#if MITE_FEATURE_LCD_VIDEO
+// Whether the output follows the panel redraw, which needs the panel to report its line. Waits for
+// the output to start.
+bool output_tear_free();
+#else
+constexpr bool output_tear_free()
+{
+    return true;
+}
+#endif
+
 #if MITE_FEATURE_HDMI_720P
 // Restarts the output at another resolution, between frames: the picture carries on, the queued sound
 // is dropped.

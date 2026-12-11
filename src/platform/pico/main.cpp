@@ -653,8 +653,8 @@ static void run()
         return action != MENU_QUIT;
     };
     // The Audio Out setting, between the frames of Home and of the game, so that the output plays from
-    // startup. A DAC that didn't answer is told in the row of hints in Home, unless an SD card error
-    // shows there, or in a toast over the game.
+    // startup. A DAC that didn't answer is told in the row of hints in Home, unless an SD card or LCD
+    // error shows there, or in a toast over the game.
     auto select_audio_output = [&]() MITE_COLD {
         if (!app.live) {
             return;
@@ -727,6 +727,9 @@ static void run()
         frontend.show_home();
         if (!settings_read) {
             frontend.home.show_error("COULDN'T READ SD CARD");
+        }
+        if (!output_tear_free() && !frontend.home.has_message()) {
+            frontend.home.show_error("LCD CAN'T SYNC: MAY TEAR");
         }
     } else {
         start_host_rom();

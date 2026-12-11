@@ -594,6 +594,14 @@ MITE_COLD void output_start()
     multicore_launch_core1(core1_main);
 }
 
+MITE_COLD bool output_tear_free()
+{
+    while (screen.next.load(std::memory_order_acquire) == 0) { // core 1 takes scanlines after set_refresh()
+        wait_for_event();
+    }
+    return output.synced;
+}
+
 u32 output_line_count()
 {
     return output.line_count;
