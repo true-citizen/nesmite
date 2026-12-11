@@ -2,7 +2,7 @@
 
 Composite video is for boards without an HDMI port, such as the Raspberry Pi Pico, and for CRTs and
 scalers that take a NES's own signal. Five GPIOs drive a resistor ladder
-([setup/composite_video.md](setup/composite_video.md) has the wiring), which sends an NTSC signal
+([setup/composite_video.md](../setup/composite_video.md) has the wiring), which sends an NTSC signal
 into the display's composite input. The samples are timed like a NES's, so the picture has its
 colors and artifacts.
 

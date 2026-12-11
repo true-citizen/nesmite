@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Makes assets/nes20.db, the NES 2.0 headers that replace those of the ROM files it lists, from the
-NES 2.0 XML database (nes20db.xml), see docs/compatibility.md.
+NES 2.0 XML database (nes20db.xml), see docs/llm/compatibility.md.
 
 A ROM is listed by the CRC-32 of the file after its header, whose top BUCKET_BITS bits pick its
 bucket. Its header, bytes 4 to 15 of an NES 2.0 header, is held in three tables of distinct parts, as

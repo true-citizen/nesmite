@@ -2,7 +2,7 @@
 
 What makes the core fast on the boards, what was tried and failed, and what is left to try. The
 numbers are rough, and date from the time of each change. How to measure is in
-[GUIDELINES.md](../GUIDELINES.md#benchmarks) and [device.md](device.md#measuring), and the rules
+[GUIDELINES.md](../../GUIDELINES.md#benchmarks) and [device.md](device.md#measuring), and the rules
 that keep the emulation exact are in [architecture.md](architecture.md).
 
 The boards' cores pay for every executed instruction and every memory access. They have no branch

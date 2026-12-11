@@ -132,7 +132,7 @@ Advancing the DMC to `cpu_time` there would run that cycle's bit too early, and 
 The loops go from level change to level change rather than from timer step to timer step, and are
 shaped for in-order CPUs without branch prediction. They're tuned for the M33's registers, so
 recount their instructions after touching them
-([GUIDELINES.md](../GUIDELINES.md#inspecting-generated-code)).
+([GUIDELINES.md](../../GUIDELINES.md#inspecting-generated-code)).
 
 * **Square.** `DUTY_STEPS` gives the number of steps to the next change. A waveform period has two
   changes. It's muted while the period is below 8 or the sweep's target is above `$7FF`. `$4003` and

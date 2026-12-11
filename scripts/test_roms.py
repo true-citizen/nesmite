@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Runs the test ROMs of ../roms/nes_test_roms/ (see docs/testing.md), and prints the failures and a
-summary. A build given by its name is brought up to date first.
+"""Runs the test ROMs of ../roms/nes_test_roms/ (see docs/llm/testing.md), and prints the failures and
+a summary. A build given by its name is brought up to date first.
 
 Each ROM runs with its own header (not the DB's), for at most its frames, and passes by the $6000
 protocol or else by its --pass text. Options after -- go to mite_headless for every ROM, e.g.
@@ -147,7 +147,7 @@ def main():
     args = parser.parse_args(own)
     runner = headless.runner(args.build)
     if not TEST_ROMS.is_dir():
-        fail(f"no {TEST_ROMS} (see docs/testing.md)")
+        fail(f"no {TEST_ROMS} (see docs/llm/testing.md)")
     tests = [shlex.split(line) for area in args.area or AREAS for line in AREAS[area].strip().splitlines()]
 
     def run(test):

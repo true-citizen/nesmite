@@ -13,8 +13,8 @@ The RP2350 model is faster and supports PSRAM.
 | `nesmite_adafruit_feather_rp2040_hdmi.uf2` | `nesmite_adafruit_feather_rp2040_dvi_hdmi.uf2` | `nesmite_adafruit_feather_rp2350_hdmi.uf2` |
 
 For composite video, you will need to
-[build the firmware yourself](../boards.md#building-for-a-board). The pins are in
-[boards.md](../boards.md#adafruit-boards).
+[build the firmware yourself](../llm/boards.md#building-for-a-board). The pins are in
+[boards.md](../llm/boards.md#adafruit-boards).
 
 
 ## Wiring

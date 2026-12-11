@@ -12,8 +12,8 @@ The RP2350 model is faster and supports PSRAM.
 | `nesmite_adafruit_metro_rp2040_hdmi.uf2` | `nesmite_adafruit_metro_rp2350_hdmi.uf2` |
 
 For composite video, you will need to
-[build the firmware yourself](../boards.md#building-for-a-board). The pins are in
-[boards.md](../boards.md#adafruit-boards).
+[build the firmware yourself](../llm/boards.md#building-for-a-board). The pins are in
+[boards.md](../llm/boards.md#adafruit-boards).
 
 
 ## Wiring
@@ -112,7 +112,7 @@ a USB device. Even if the board is powered from the DC jack, no current will flo
 Use a USB-C OTG Y-cable instead, so it feeds 5 V into both the board and gamepad.
 
 Alternatively, NESmite can drive a second USB port (PIO-USB), but you'll need to
-[build the firmware yourself](../boards.md#building-for-a-board) and wire the USB socket:
+[build the firmware yourself](../llm/boards.md#building-for-a-board) and wire the USB socket:
 
 * On the Metro RP2040, wire D+ to the D24 pin and D- to the D25 pin, and power it from 5V.
 * On the Metro RP2350, wire the dedicated USB Host pins. Boards with an RP2350 A2 chip also need a

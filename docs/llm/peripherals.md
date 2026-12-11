@@ -3,11 +3,11 @@
 What plugs into the board to play: up to two USB or [Bluetooth](#bluetooth-gamepads) gamepads, two
 NES gamepads, and the [light gun](#light-gun) on port 2. A player's NES gamepad and USB or Bluetooth
 gamepad act as one controller. Their wiring is in the setup pages
-([PiZero](setup/waveshare_pizero.md#nes-controllers-and-light-gun),
-[Pico](setup/raspberry_pi_pico.md#nes-controllers-and-light-gun),
-[Feather](setup/adafruit_feather.md#nes-controllers-and-light-gun),
-[Metro](setup/adafruit_metro.md#nes-controllers-and-light-gun),
-[Fruit Jam](setup/adafruit_fruit_jam.md#nes-controllers-and-light-gun)).
+([PiZero](../setup/waveshare_pizero.md#nes-controllers-and-light-gun),
+[Pico](../setup/raspberry_pi_pico.md#nes-controllers-and-light-gun),
+[Feather](../setup/adafruit_feather.md#nes-controllers-and-light-gun),
+[Metro](../setup/adafruit_metro.md#nes-controllers-and-light-gun),
+[Fruit Jam](../setup/adafruit_fruit_jam.md#nes-controllers-and-light-gun)).
 
 The USB gamepad drivers are in `src/platform/mcu/input/`. The code for the board's USB port,
 Bluetooth and NES gamepad GPIOs is in `src/platform/pico/input/`. The mapping to NES buttons

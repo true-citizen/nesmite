@@ -38,14 +38,14 @@ BL or BLK) to 3V3.
 Some modules lack SDO and either CS or RES. Leave those Pico pins unconnected.
 
 Only the Raspberry Pi Pico boards have LCD pins defined. For another board, add them to its
-[board file](../boards.md#your-own-board).
+[board file](../llm/boards.md#your-own-board).
 
 
 ## Building the firmware
 
 The firmware can't detect which module you have, so there's no ready-made file. You
-[build it yourself](../boards.md#building-for-a-board) (as `pico_lcd` / `pico_w_lcd` / `pico2_lcd` /
-`pico2_w_lcd`) with these options:
+[build it yourself](../llm/boards.md#building-for-a-board) (as `pico_lcd` / `pico_w_lcd` /
+`pico2_lcd` / `pico2_w_lcd`) with these options:
 
 | Option | Value  |
 | --- | --- |

@@ -1,7 +1,8 @@
 #!/bin/sh
 # Compares the composite output with a modeled NES as pictures, through a modeled TV: checks that the
 # comparison holds, then game frames. Needs mite_headless from a release build, the test plan's scenes
-# (tools/composite/scenes.sh) and ImageMagick. See tools/composite/compare_composite.cpp and docs/composite_output.md.
+# (tools/composite/scenes.sh) and ImageMagick. See tools/composite/compare_composite.cpp and
+# docs/llm/composite_output.md.
 #
 # Writes to ../mite_build_composite/, a PNG per scene and TV: ours, the NES, and where they differ.
 #

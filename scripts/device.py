@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Runs NESmite on an RP2040 or RP2350 board over SWD, see docs/device.md. Each command's --help gives its
-options.
+"""Runs NESmite on an RP2040 or RP2350 board over SWD, see docs/llm/device.md. Each command's --help
+gives its options.
 
   scripts/device.py COMMAND BUILD [ROM] [options]
 
@@ -8,7 +8,7 @@ BUILD is the firmware build: its name, e.g. pico2_riscv_hdmi for the Pico 2's RI
 in ../mite_build_<name> (see scripts/build.sh), or the path of any other build folder, such as one
 configured by hand or a reference build. The folder's CMake cache tells the chip, the video output
 and the board. With several probes attached, --probe or private/env/debug_probes.json picks the
-board's (see docs/device.md). Only one device.py can use a given probe at a time.
+board's (see docs/llm/device.md). Only one device.py can use a given probe at a time.
 
 `run` resets the board, writes the firmware to flash where it changed, and starts it as at power-up
 (the loader copies it to SRAM, and it then waits for the script). It runs the ROM for N frames,
@@ -29,7 +29,7 @@ returns (with a ROM, Quit ends the run). It leaves the SD card alone (default
 settings, saving disabled) unless --sd.
 
 `play` runs the ROM with the video output until Ctrl+C, controlled by the USB gamepad on the board's USB port
-and the NES gamepads (see docs/boards.md). It starts from the SD card's settings (or the defaults), with
+and the NES gamepads (see docs/llm/boards.md). It starts from the SD card's settings (or the defaults), with
 the --overclock, --overclock-vblank, --no-sprite-limit, --scaling, --scanlines, --audio and --720p given over them
 for the run, and writes them to the card when the quick menu closes with a setting changed (or
 Home's Settings tab is left); save states go to the card too. Without a ROM, it starts in Home, and

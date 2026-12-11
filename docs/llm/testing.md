@@ -2,8 +2,8 @@
 
 The tests run on the PC, with `mite_headless` ([pc.md](pc.md)): test ROMs that judge themselves, and
 games played by scripted inputs, whose output is compared between two builds. A board run then
-measures the speed ([device.md](device.md)). [GUIDELINES.md](../GUIDELINES.md#validation) says which
-tests a change needs, and [compatibility.md](compatibility.md) lists the results.
+measures the speed ([device.md](device.md)). [GUIDELINES.md](../../GUIDELINES.md#validation) says
+which tests a change needs, and [compatibility.md](compatibility.md) lists the results.
 
 
 ## Setup

@@ -65,7 +65,7 @@ depend on it. The menus' selections aren't saved.
 ## SD card
 
 `sd_card.cpp` drives the card over SPI, on the GPIOs that the board file gives. The
-[Pico's setup page](setup/raspberry_pi_pico.md#sd-card) shows how to wire an SD card module.
+[Pico's setup page](../setup/raspberry_pi_pico.md#sd-card) shows how to wire an SD card module.
 
 * **SPI mode 3.** In mode 0, the chip's SPI controller pauses after each byte.
 * **CRCs are checked both ways**, so that a bit flipped on the wire can't corrupt the filesystem's

@@ -1,6 +1,6 @@
 #!/bin/sh
-# Builds the firmware for pico-bootLoader (docs/boards.md), for the HW_CONFIGs given or by default all
-# that NESmite supports, each in ../mite_pico_bootloader/build/<name>/ with MITE_PICO_BOOTLOADER on. Copies
+# Builds the firmware for pico-bootLoader (docs/llm/boards.md), for the HW_CONFIGs given or by default
+# all that NESmite supports, each in ../mite_pico_bootloader/build/<name>/ with MITE_PICO_BOOTLOADER on. Copies
 # their UF2 files to ../mite_pico_bootloader/emu/<HW_CONFIG>/picoNESmite.uf2, as on the SD card.
 #
 # Usage: scripts/build_for_pico_bootloader.sh [HW_CONFIG...]

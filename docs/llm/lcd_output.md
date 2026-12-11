@@ -3,7 +3,7 @@
 This output drives an LCD module over SPI: a panel of at least 240x240 pixels with an ILI9341 or
 ST7789 controller, in portrait. The NES picture is 256 pixels wide, so the panel shows the middle
 240 columns and cuts 8 pixels on each side, about what a TV hides.
-[setup/lcd_video.md](setup/lcd_video.md) covers the wiring and the build.
+[setup/lcd_video.md](../setup/lcd_video.md) covers the wiring and the build.
 
 The code is in `src/platform/pico/video/lcd.cpp`. Like HDMI and composite, the output reads the
 shared frame buffer, which paces the emulator

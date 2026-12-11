@@ -1,5 +1,5 @@
 """The test plan: which games the tests play, and how. It names games by file name only, and stays
-out of the repo, as the games do (see docs/testing.md).
+out of the repo, as the games do (see docs/llm/testing.md).
 
 private/test_plan/ holds games.yaml (each game's input and status, kept by scripts/triage.py) and the
 lists, LIST.txt: a game per line, its file name and the fields the list's test takes, separated by

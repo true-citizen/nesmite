@@ -90,8 +90,8 @@ Breadboard:
 * [Adafruit Feather RP2040 / RP2040 DVI / RP2350](docs/setup/adafruit_feather.md)
 * [Adafruit Metro RP2040 / RP2350](docs/setup/adafruit_metro.md)
 
-You can easily add your [custom board](docs/boards.md#your-own-board). To build the firmware
-yourself, see [Building for a board](docs/boards.md#building-for-a-board).
+You can easily add your [custom board](docs/llm/boards.md#your-own-board). To build the firmware
+yourself, see [Building for a board](docs/llm/boards.md#building-for-a-board).
 
 
 ## Peripherals
@@ -140,7 +140,7 @@ operation.
 ### There are no instructions for my RP2040 / RP2350 board. How do I set it up?
 
 Pico or Pico 2 clones like the Pimoroni Pico Plus 2 usually work with the Pico UF2s. You can also
-[build your own firmware](docs/boards.md#building-for-a-board) (or ask an LLM to do it).
+[build your own firmware](docs/llm/boards.md#building-for-a-board) (or ask an LLM to do it).
 
 ### How do I connect two USB gamepads?
 

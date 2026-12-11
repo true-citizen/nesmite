@@ -58,8 +58,8 @@ audio.
 
 Only the output playing drives its pins, so both circuits may be wired at once, even on shared pins
 (GP0-1 on a Pico). While PWM plays, the I2S data pin is held low, so the DAC outputs silence. The
-setup pages have the wiring ([I2S](setup/i2s_audio.md), [PWM](setup/pwm_audio.md)). Both are mono,
-with the same samples on left and right.
+setup pages have the wiring ([I2S](../setup/i2s_audio.md), [PWM](../setup/pwm_audio.md)). Both are
+mono, with the same samples on left and right.
 
 The video output's line interrupt, on core 1, moves samples from the queue to the output, at most
 about 64 µs apart. The rate is 800 samples per video frame: 48,000 Hz with HDMI video, and about

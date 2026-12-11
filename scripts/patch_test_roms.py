@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Writes the patched copies of nes_test_roms that the test scripts run, beside their originals in
-../roms/nes_test_roms/ (see docs/testing.md).
+../roms/nes_test_roms/ (see docs/llm/testing.md).
 
   scripts/patch_test_roms.py
 

@@ -15,7 +15,7 @@ the build picks one from the board's pins:
 
 NESmite has its own drivers rather than a library's, so that they can be tuned freely. A board
 without an HDMI port can take a DVI sock
-([setup/raspberry_pi_pico.md](setup/raspberry_pi_pico.md#hdmi)), or use composite video
+([setup/raspberry_pi_pico.md](../setup/raspberry_pi_pico.md#hdmi)), or use composite video
 ([composite_output.md](composite_output.md)).
 
 The code is in `src/platform/pico/video/`: `hdmi_pio.cpp`, `hdmi_hstx.cpp`, and what they share in

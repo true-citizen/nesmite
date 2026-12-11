@@ -26,7 +26,7 @@ circuit.
 
 See the Raspberry Pi Pico [setup page](raspberry_pi_pico.md) for the pins and the file to flash.
 Composite video also works on other boards, but you need to
-[build the firmware yourself](../boards.md#building-for-a-board).
+[build the firmware yourself](../llm/boards.md#building-for-a-board).
 
 Warning: avoid Pico clones that replace the crystal with a cheaper ceramic resonator. Its clock is
 too imprecise: the TV may not lock onto the signal, or may show the picture in black and white.

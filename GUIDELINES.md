@@ -13,8 +13,9 @@ prediction or out-of-order execution.
 
 ## Docs
 
-They're in `docs/`, starting with `architecture.md`. The code is the source of truth: the docs cover
-process, architecture, important quirks and, where it would inform an implementation, history.
+The developer docs are in `docs/llm/`, starting with `architecture.md`. The code is the source of
+truth: the docs cover process, architecture, important quirks and, where it would inform an
+implementation, history.
 
 | Page | Covers |
 | --- | --- |
@@ -36,8 +37,9 @@ process, architecture, important quirks and, where it would inform an implementa
 | `audio_output.md` | How the PC and the board play the sound: the board's queue, I2S and PWM |
 | `fast_forward.md` | Fast-forward and half speed, with the sound's time stretch |
 | `ui.md` | Menus and Home: behavior, look, design (font in `tools/ui/`) |
-| `setup/` | For players, linked from the README: each board's setup, and the circuits they share |
-| `images/` | Pictures for the README and these pages (the setup pages' photos are in `setup/photos/`) |
+
+`docs/setup/` is for players, linked from the README: each board's setup, and the circuits they
+share, with photos in `docs/setup/photos/`. `docs/images/` has pictures for the README and the docs.
 
 When writing them:
 
@@ -81,14 +83,14 @@ When writing them:
 
 * Builds are out of tree, in `../mite_build_<name>/`: the PC's are the CMake presets `debug`,
   `release` and `checked` (optimized with asserts), and a firmware's name gives its board and
-  outputs (`docs/boards.md`). `scripts/build.sh` builds them, and `scripts/clean.sh` removes their
-  outputs.
+  outputs (`docs/llm/boards.md`). `scripts/build.sh` builds them, and `scripts/clean.sh` removes
+  their outputs.
 * Run the PC programs from `../mite_run/`, where `scripts/build.sh` keeps a copy of
   `assets/nes20.db`, e.g. `cd ../mite_run && ../mite_build_release/mite game.nes`. Home lists the
-  ROMs in `../roms/`. The tests' setup is in `docs/testing.md`.
-* `scripts/device.py run <build> <rom>` measures cycles per frame on a board (see `docs/device.md`).
-  That's what a board run is for: the core is the same code as on the PC, so its output needs no
-  checking there, and `--verify`'s hashing inflates the timing.
+  ROMs in `../roms/`. The tests' setup is in `docs/llm/testing.md`.
+* `scripts/device.py run <build> <rom>` measures cycles per frame on a board (see
+  `docs/llm/device.md`). That's what a board run is for: the core is the same code as on the PC, so
+  its output needs no checking there, and `--verify`'s hashing inflates the timing.
 * Don't exceed 1.3 V on the RP2040 / RP2350 CPU unless explicitly requested. We usually stay at 1.2
   V, which has been stable at 252 / 315 MHz on all boards tested so far.
 
@@ -102,7 +104,7 @@ board for a final check. Before committing a behavior change, run `scripts/preco
 * If emulator behavior was modified and output shouldn't change (refactor, optimization), run
   `scripts/test_identical.py "$(scripts/build_reference.sh)"`. If the change touches the CPU's cycle
   budget, device skipping or hidden frames, it may require special testing as described in
-  docs/testing.md.
+  docs/llm/testing.md.
 * A new hot function belongs in `test_hot_layout.sh`'s `HOT` list.
 * If a shader changed, run `scripts/build_shaders.sh` before `scripts/test_crt.sh`.
 * To look at what a game draws, capture frames with `scripts/headless.py ROM --capture FRAME PATH`
@@ -156,10 +158,10 @@ board for a final check. Before committing a behavior change, run `scripts/preco
   file-local function, and not `static` in a header. A fragment of a `.cpp`'s code, which compiles
   only where that file includes it, is a `.inc` and follows the `.cpp`'s rules.
 * Hot paths' data is placed by the source, or any edit can slow every game: tag it `MITE_HOT_*`
-  (`base/common.hpp` says which, `docs/performance.md` why), with `MITE_HOT_RODATA_ALONE` for tables
-  read per tile, sample or channel event. Tags don't work on inline variables or class members: the
-  section is silently dropped. In hot structs, small fields come first and arrays last. A mapper's
-  state and cold data need none of this.
+  (`base/common.hpp` says which, `docs/llm/performance.md` why), with `MITE_HOT_RODATA_ALONE` for
+  tables read per tile, sample or channel event. Tags don't work on inline variables or class
+  members: the section is silently dropped. In hot structs, small fields come first and arrays last.
+  A mapper's state and cold data need none of this.
 * On the RP2350, the code sits alone in SRAM0-3 and everything else in SRAM4-7: keep it that way.
   Only data touched a few times per frame may go with the code (`MITE_COLD_BSS`).
 * Mark setup, reset and save-state code `MITE_COLD` (optimized for size, never inlined). Its callers
@@ -173,13 +175,13 @@ board for a final check. Before committing a behavior change, run `scripts/preco
 ## Benchmarks
 
 * Release builds only. Benchmarking on PC isn't relevant in practice. For boards, see the
-  "Measuring" section in `docs/device.md`.
+  "Measuring" section in `docs/llm/device.md`.
 * A/B against another commit: `scripts/build_reference.sh [commit] [name]` builds it and prints the
   build's folder.
 * On a board, `MITE_PROFILE_BEGIN` / `MITE_PROFILE_END` (`src/emu/profile.hpp`) measure code
   regions. Speed varies with where code sits within 16-byte blocks: to judge a micro-optimization in
   a function, add `MITE_PROFILE_SHIFT(n)` at its top and average runs with n = 0 and 8
-  (`docs/device.md` has the caveats).
+  (`docs/llm/device.md` has the caveats).
 
 
 ## Inspecting generated code

@@ -12,8 +12,8 @@ Settings / Audio Out picks HDMI or I2S (the headphone jack and speaker).
 `nesmite_adafruit_fruit_jam_hdmi_piousb.uf2`
 
 For composite video, you will need to
-[build the firmware yourself](../boards.md#building-for-a-board). The pins are in
-[boards.md](../boards.md#fruit-jam).
+[build the firmware yourself](../llm/boards.md#building-for-a-board). The pins are in
+[boards.md](../llm/boards.md#fruit-jam).
 
 
 ## Wiring

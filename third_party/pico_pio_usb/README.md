@@ -2,7 +2,7 @@
 
 sekigon-gonnoc's Pico-PIO-USB 0.7.3 (<https://github.com/sekigon-gonnoc/Pico-PIO-USB>, commit
 `b186e36`, license in `LICENSE.txt`), under TinyUSB's own driver for it. It runs the USB gamepads on
-the PIO-USB port (`MITE_PIO_USB`, see `docs/peripherals.md`).
+the PIO-USB port (`MITE_PIO_USB`, see `docs/llm/peripherals.md`).
 
 Only the host's files are kept: the ones in `src/` except `pio_usb_device.c` and the generated
 `.pio.h` headers. Changes, marked `NESmite` in the source where they add code:
