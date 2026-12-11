@@ -100,6 +100,10 @@ Controller 2 OUT † --- GP11 | 15     26 | GP20     --- C5 (220 Ω)
 † Optional: classic NES controllers and light gun.
 ```
 
+### LCD
+
+An SPI LCD module also works, with a firmware you build yourself: see [LCD video](lcd_video.md).
+
 ### Audio
 
 Sound goes to HDMI by default. Alternatively, wire an [I2S breakout](i2s_audio.md) or a

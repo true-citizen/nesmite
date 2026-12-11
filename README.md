@@ -11,6 +11,7 @@ supports boards in the Raspberry Pi Pico (RP2040) / Pico 2 (RP2350) family.
 * Plays most NES (US), Famicom, and Famicom Disk System games flawlessly.
 * Fits your setup:
   - **modern**: HDMI output with USB gamepads
+  - **portable**: LCD display on your custom PCB
   - **retro**: composite video for CRT TV with NES controllers and a light gun
   - **mixed**: PCBs with HDMI and NES controllers
 * Adds virtually **zero lag** (around 0.5 ms) compared to a real NES. Your display and gamepad will
