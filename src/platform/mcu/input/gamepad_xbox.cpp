@@ -29,12 +29,15 @@ static constexpr u32 XBOX360_REPORT_SIZE = 14;
 static constexpr u32 XBOXONE_REPORT_SIZE = 18;
 
 // Xbox One packets: command, options, sequence number, payload length, payload
+static constexpr u8 GIP_ANNOUNCE = 0x02;
 static constexpr u8 GIP_INPUT = 0x20;
 static constexpr u8 GIP_GUIDE = 0x07; // the Xbox button, to acknowledge
 static constexpr u8 GIP_NEEDS_ACK = 0x10; // option
 static constexpr u8 GIP_POWER_ON[] = {0x05, 0x20, 0x00, 0x01, 0x00};
 // For gamepads used over Bluetooth before
 static constexpr u8 GIP_S_INIT[] = {0x05, 0x20, 0x00, 0x0F, 0x06};
+// "Authentication done", which some gamepads wait for before sending input
+static constexpr u8 GIP_AUTH_DONE[] = {0x06, 0x20, 0x00, 0x02, 0x01, 0x00};
 static constexpr u8 GIP_GUIDE_ACK[] = {0x01, 0x20, 0x00, 0x09, 0x00, GIP_GUIDE, 0x20, 0x02, 0, 0, 0, 0, 0};
 static constexpr u16 XBOXONE_S_PRODUCTS[] = {0x02EA, 0x0B00}; // One S, Elite Series 2
 
@@ -48,7 +51,9 @@ struct XboxGamepad final
     u8 out; // 0 if none
     u8 in_size;
     bool one; // an Xbox One gamepad
+    bool power_pending; // the start-up packets still to send, one at a time
     bool s_init_pending;
+    bool auth_pending;
     bool connected; // the slot's gamepad, once configured
     u8 sequence; // of the last packet sent, on Xbox One gamepads
 };
@@ -84,6 +89,18 @@ static bool send(XboxGamepad& xbox, const u8 (&packet)[SIZE])
         return false;
     }
     return true;
+}
+
+// The next start-up packet, unless one is being sent: then when that's done
+static void send_next(XboxGamepad& xbox)
+{
+    if (xbox.power_pending) {
+        xbox.power_pending = !send(xbox, GIP_POWER_ON);
+    } else if (xbox.s_init_pending) {
+        xbox.s_init_pending = !send(xbox, GIP_S_INIT);
+    } else if (xbox.auth_pending) {
+        xbox.auth_pending = !send(xbox, GIP_AUTH_DONE);
+    }
 }
 
 // Finds the endpoints of the device's first Xbox interface, for the slot claimed (devices are
@@ -166,7 +183,9 @@ MITE_COLD static bool xbox_set_config(u8 address, u8 itf)
                 for (u16 product : XBOXONE_S_PRODUCTS) {
                     xbox.s_init_pending |= vid == VENDOR_MICROSOFT && pid == product;
                 }
-                send(xbox, GIP_POWER_ON);
+                xbox.power_pending = true;
+                xbox.auth_pending = true;
+                send_next(xbox);
             }
             xbox.connected = true;
             gamepad_connect(slot, address);
@@ -190,10 +209,7 @@ static bool xbox_transferred(u8 address, u8 endpoint, xfer_result_t result, u32 
     }
     XboxGamepad& xbox = xboxes[slot];
     if (endpoint == xbox.out) {
-        if (xbox.s_init_pending) {
-            xbox.s_init_pending = false;
-            send(xbox, GIP_S_INIT);
-        }
+        send_next(xbox);
         return true;
     }
     const u8* report = xbox.report;
@@ -223,6 +239,10 @@ static bool xbox_transferred(u8 address, u8 endpoint, xfer_result_t result, u32 
         u32 triggers = gamepad_past(read_u16(6) >> 2, xbox.state.buttons, GAMEPAD_L2) |
             gamepad_past(read_u16(8) >> 2, xbox.state.buttons, GAMEPAD_R2);
         decode(gamepad_buttons(read_u16(4), XBOXONE_BUTTON_MASKS) | triggers | (xbox.state.buttons & GAMEPAD_HOME), 10);
+    } else if (report[0] == GIP_ANNOUNCE && length >= 4) {
+        xbox.power_pending = true;
+        xbox.auth_pending = true;
+        send_next(xbox);
     } else if (report[0] == GIP_GUIDE && length >= 5) {
         if ((report[1] & GIP_NEEDS_ACK) != 0) {
             send(xbox, GIP_GUIDE_ACK);
