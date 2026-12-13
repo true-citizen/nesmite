@@ -16,7 +16,7 @@
 namespace mite {
 
 static constexpr u32 INIT_BAUD = 400'000;
-static constexpr u32 BAUD = 24'000'000; // the SD default speed is up to 25 MHz
+static constexpr u32 BAUD = 1'000'000; // slow, for breadboard wiring (cards allow up to 25 MHz)
 static constexpr u32 BLOCK_SIZE = 512;
 
 static constexpr u32 READY_TIMEOUT_US = 500'000; // also for a write to finish
@@ -246,9 +246,10 @@ MITE_COLD static bool initialize_card()
         for (u32 i = 0; i < 50; i++) {
             exchange(0xFF); // 1 ms of clocks deselected, over the 74 required
         }
-        if (!select()) {
-            return false;
-        }
+        // Without select()'s wait for a high data line: some modules' stays low until the card takes
+        // its first command.
+        gpio_put(SD_CARD->select, false);
+        exchange(0xFF);
         r1 = command(CMD0, 0);
     }
     bool ok = r1 == R1_IDLE && command(CMD59, 1) == R1_IDLE;
@@ -291,9 +292,9 @@ extern "C" MITE_EXPORT MITE_COLD DSTATUS disk_initialize(BYTE)
     next_sector = 0;
     write_pending = false;
     spi_init(card_spi(), INIT_BAUD);
-    // Cards sample on the rising edge in modes 0 and 3 alike, but mode 0 makes the SPI block pause
-    // after each byte, for a sixth of a transfer.
-    spi_set_format(card_spi(), 8, SPI_CPOL_1, SPI_CPHA_1, SPI_MSB_FIRST);
+    // Cards sample on the rising edge in modes 0 and 3 alike. Mode 0, though it makes the SPI block
+    // pause after each byte.
+    spi_set_format(card_spi(), 8, SPI_CPOL_0, SPI_CPHA_0, SPI_MSB_FIRST);
     gpio_set_function(SD_CARD->clock, GPIO_FUNC_SPI);
     gpio_set_function(SD_CARD->out, GPIO_FUNC_SPI);
     gpio_set_function(SD_CARD->in, GPIO_FUNC_SPI);
